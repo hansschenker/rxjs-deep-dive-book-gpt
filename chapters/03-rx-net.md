@@ -46,6 +46,115 @@ These observations are compatible. Completion and cancellation tell us different
 
 **Reference** · [Observable subscription in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts) · [Reactive Extensions for .NET](https://dotnet.github.io/reactive/)
 
+## One unifying interface for event sources
+
+Imagine three ways to choose a destination in the station finder. A traveller can press a favourite button, speak a station name or scan a ticket. The button can be pressed repeatedly. The speech recognizer calls a function once. The ticket reader returns a Promise.
+
+The requirement fits on one line. **Accept the first nonblank station name, whichever way it arrives.**
+
+Where should that rule live? If we put it in the click handler, the speech recognizer and ticket reader still need to consult it. If we repeat it in all three places, each needs to know whether one of the others has already made the choice.
+
+### Find what the sources have in common
+
+On the .NET side the same problem might involve a button event, a component that calls a delegate and a method returning a `Task<string>`. Each has its own way of delivering a result. The question we want to ask is independent of those conventions.
+
+There is a precedent in Chapter 2. Once a list and an array both offer `IEnumerable<T>`, a query can ask either for the next item. With `IObservable<T>`, a consumer can instead subscribe to receive items. Rx.NET uses this .NET interface as the common input to its queries. RxJS serves the same purpose with the `Observable<T>` class.
+
+An **adapter** knows the native convention for one source. It translates that convention into notifications and supplies cleanup where the underlying API permits it. Beyond the adapter, our rule can work with three sources of strings. The interface unifies how we observe results. Each source still determines what work a subscription starts and what it can stop.
+
+> We can pass a function to describe how to handle a future event. We can also pass an Observable to describe where future events will come from. That lets us compose the sources before the first event occurs.
+
+**Origins** · [Meijer on the search for commonality](https://github.com/hansschenker/rxjs-inspired#1-the-quest-to-find-commonality) · [Microsoft’s JavaScript lab, exercise 4](https://download.microsoft.com/download/1/6/1/161ABC6D-2CBB-4BFF-B9D8-D28B799FA8D8/Rx%20HOL%20JavaScript.pdf#page=14)
+
+## Event sources as first-class citizens
+
+Imagine passing a colleague the instruction “display Bern”. That is a function they can call. Now imagine handing them **the source of future favourite selections**. They can decide for themselves whether to display every selection, keep only the first, or combine it with speech and ticket scans.
+
+Three things are easy to confuse.
+
+| Concept | In the station finder | What we can do with it |
+| --- | --- | --- |
+| Occurrence | One particular click | Inspect when it happened. |
+| Handler | A function called on a click | Pass it to a component to be called later. |
+| Event source | The sequence of possible future clicks | Name it, store it, pass it to a function and return a new source. |
+
+In C#, a delegate is already a value representing callable code. Outside the declaring type, we can add or remove a handler with `+=` or `-=`. We cannot simply read the event member and pass it to a query as a sequence. Rx.NET can wrap the two registration operations in an observable value.
+
+### What did Rx contribute?
+
+F# already offered first-class events in 2006. Don Syme recounts that this work influenced Wes Dyer’s collaboration with Erik Meijer on Rx. Rx.NET gave .NET languages a shared interface for composing events **alongside other asynchronous sources**. The early JavaScript Rx lab taught the same move with Observable objects. Modern RxJS extends that reasoning to Promises.
+
+First-class status explains why we can pass a source around. **Composition** goes a step further. Combining several sources produces another source that can participate in the next operation. The combined source can in turn be named, stored, passed and returned.
+
+**Evidence** · [C# events, section 15.8](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#158-events) · [Syme, The Early History of F#, section 9.6](https://fsharp.org/history/hopl-final/hopl-fsharp.pdf#page=30) · [First-class event sources, CF-14](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-14.md)
+
+## Different adapters, one way to compose
+
+The native API determines how to connect. The application decides what counts as an answer. Look for the adapter that matches how often a source can deliver and how the consumer can leave.
+
+| Native mechanism | Rx.NET | RxJS 7.8.2 |
+| --- | --- | --- |
+| Repeated event | `FromEventPattern` wraps adding and removing a handler. | `fromEvent` attaches and removes a listener. |
+| Custom registration | `FromEvent` can bridge delegate-based add and remove operations. | `fromEventPattern` accepts registration and removal functions. |
+| One operation with a callback | For the older Begin/End pattern, `FromAsyncPattern` adapts that pair. | `bindCallback` wraps a one-result callback API. Use `bindNodeCallback` for an error-first callback. |
+| An existing result to observe | `task.ToObservable()` observes an existing `Task<T>`. | `from(promise)` observes an existing Promise. |
+| Start work on subscription | `Observable.FromAsync` calls a task factory. | `defer` calls a factory that can return a Promise. |
+
+The rows compare purposes. Microsoft’s Asynchronous Programming Model (APM) specifically refers to Begin/End operations. A JavaScript callback can follow many conventions. Ask about its contract before choosing an adapter.
+
+A successful task or fulfilled Promise can supply one result and then completion. A failed task or rejected Promise can deliver an error. An event listener can remain connected without receiving anything. For repeated callbacks, plan how to unregister the handler.
+
+### When does the work start?
+
+Compare `from(readTicket())` with `defer(() => from(readTicket()))`. The first calls the reader immediately and observes the same Promise on each subscription. The second calls the reader for each subscription. Both expose the same type. Their costs can be very different.
+
+Here are the three adapters from the station finder. The outer `defer` around the speech adapter gives each subscriber a fresh callback invocation.
+
+```ts
+const favourite$ = fromEvent(button, 'click').pipe(map(() => 'Bern'))
+const speech$ = defer(() => bindCallback(requestSpeech)())
+const ticket$ = defer(() => from(readTicket()))
+```
+
+**References** · [.NET async patterns](https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/) · [Rx.NET adapters](https://introtorx.com/chapters/creating-observable-sequences) · [RxJS adapters](https://github.com/ReactiveX/rxjs/tree/7.8.2/src/internal/observable)
+
+## Three sources, one decision
+
+Here is the decision in C# with Rx.NET and `System.Reactive.Linq`. The inputs have already been adapted to sources of station names. Read down the lines to see where a name becomes eligible and where the decision becomes final.
+
+```csharp
+IObservable<string> FirstStation(params IObservable<string>[] sources) =>
+    Observable.Merge(sources)
+        .Select(name => name.Trim())
+        .Where(name => name.Length > 0)
+        .Take(1);
+```
+
+Here is the same rule in RxJS. It accepts sources as arguments and returns another source.
+
+```ts
+export const firstStation = (...sources: Observable<string>[]) =>
+  merge(...sources).pipe(
+    map(name => name.trim()),
+    filter(name => name.length > 0),
+    take(1)
+  )
+
+const choice$ = firstStation(favourite$, speech$, ticket$)
+```
+
+### Predict before you run
+
+Speech returns three spaces. The traveller clicks the Bern button. The ticket reader then resolves with Basel. Which name reaches the display?
+
+The spaces become an empty string and fail the test. Bern passes. The limit delivers Bern, completes the result and releases its connections. The click listener is removed. The ticket can still finish, but Basel has no route to this display. A rejection *before* a choice would end this version with an error. There is no recovery rule here.
+
+Run `npm run demo:sources` in the book project. The program uses a local event target, a one-shot callback and a real Promise. Each subscription sets up its own adapters. No sharing is added.
+
+**Try a change.** Move `take(1)` before `filter`. The blank speech result now uses up the only place. The display receives completion without a station. We are back at Chapter 2’s question. What does the limit count?
+
+**Lab** · [Adapters and decision](../src/station-sources.ts) · [Runnable example](../src/sources-demo.ts) · [Checks](../test/station-sources.test.mjs) · [Rx.NET Merge](https://introtorx.com/chapters/combining-sequences)
+
 ## What did Throttle mean?
 
 The timed [Rx.NET Throttle](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh229400%28v%3Dvs.103%29) restarts its wait whenever another value arrives. The early Microsoft JavaScript lab carried both the rule and the name into its typing example. Someone translating the example might naturally reach for `throttleTime`. Before opening the API reference, let us settle the question with an experiment.
@@ -90,7 +199,7 @@ This works here because the inputs and lookup timers are under the test’s cont
 
 Move the completion of the input to 100 ms, ten milliseconds after Ber, and remove the last edit. When does the quiet workflow emit? In RxJS 7.8.2 normal completion releases the pending Ber at **100 ms** and then completes. An unsubscribe at the same point, in a separate run before completion, would discard the pending value.
 
-We can now state what Rx.NET contributed to our example. It brought sequence queries to a push protocol, gave the consumer a way to release a connection and made the scheduling of work explicit. Chapter 4 will use all three ideas to decide exactly when a search becomes stale.
+We can now state what Rx.NET contributed to our example. A common interface makes event sources and asynchronous results available to the same queries. Subscriptions let us release connections. Schedulers give time a place in the computation. Chapter 4 will use all three ideas to decide exactly when a search becomes stale.
 
 **Further reading** · [Scheduling in Rx.NET](https://introtorx.com/chapters/scheduling-and-threading) · [Early JavaScript schedulers](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-custom-schedulers/) · [RxJS virtual time](https://rxjs.dev/guide/testing/marble-testing)
 

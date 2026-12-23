@@ -25,7 +25,7 @@ We wrote this book for developers who want to make decisions about reactive prog
 | --- | --- |
 | [1. RxJS history and evolution](chapters/01-history-and-evolution.md) | Why an early Microsoft search example still matters to JavaScript developers |
 | [2. How LINQ influenced RxJS](chapters/02-linq.md) | How the order of two familiar operations changes both the answer and the work |
-| [3. How Rx.NET influenced RxJS](chapters/03-rx-net.md) | How a push protocol, sequence queries and a clock fit together |
+| [3. How Rx.NET influenced RxJS](chapters/03-rx-net.md) | How a common interface makes event sources, callbacks and asynchronous results composable |
 | [4. RxJS from first principles](chapters/04-first-principles.md) | How to choose a cancellation boundary and demonstrate it with a counterexample |
 
 [See the two search timelines side by side](figures/when-ber-closes.svg). The [proposed remaining chapters](journey.md) follow our RxJS Endeavour from functions and state through operator choice, verification, construction, debugging and application design. Each chapter introduces one problem. The research links are optional.
@@ -43,6 +43,10 @@ npm test
 The demonstration runs locally with a virtual clock. No station service or API key is involved. Each reply is labelled with the query it answers. Chapter 2 uses a synchronous sequence. The other chapters replay the same four edits. In Chapter 4 the first reply is deliberately faster, which exposes a flaw that slow responses hide.
 
 Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) and [the tests](test/station-search.test.mjs) side by side. Try changing the duration of the Ber lookup in the demonstration. Keep the expectations in the tests independent of the program you are testing.
+
+### A second experiment in Chapter 3
+
+[One unifying interface for event sources](chapters/03-rx-net.md#one-unifying-interface-for-event-sources) compares Rx.NET and RxJS. Try `npm run demo:sources` after installing the dependencies. A button, a speech callback and a ticket reader’s Promise compete to supply the first nonblank station. The [source adapters](src/station-sources.ts) are separate from the rule that chooses the station. The [tests](test/station-sources.test.mjs) cover independent subscriptions, cleanup, errors and late replies.
 
 ## How the book and course fit together
 
