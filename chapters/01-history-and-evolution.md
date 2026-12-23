@@ -40,11 +40,13 @@ Erik Meijer recalls that his Cloud Programmability team at Microsoft was looking
 | --- | --- |
 | 2007 | LINQ query expressions ship with C# 3.0. Query operations have a familiar vocabulary. |
 | November 2009 | Microsoft makes Reactive Extensions for .NET available through DevLabs. The push model can be tried in running programs. |
-| By April 2010 | Matthew Podwysocki is demonstrating Rx for JavaScript, including coordinating several independent results. |
+| 16 February 2010 | Matthew Podwysocki introduces Rx for JavaScript by comparing successive mouse positions during a drag. |
+| 18 March 2010 | Podwysocki reports the DevLabs release of Rx for JavaScript. His example plots tweets on Bing Maps. |
+| 23 April 2010 | He uses `ForkJoin` to collect flight statuses. The replies can arrive in any order. |
 
-The dates describe different events. An insight can precede an implementation. A preview can precede a stable release. The April article documents a JavaScript release already in circulation.
+An insight can precede an implementation. A preview can precede a stable release. The 2010 dates refer to Podwysocki’s articles. On 15 March, three days before he reported the DevLabs release, he showed how to search Wikipedia as you type.
 
-**Historical sources** · [Meijer’s foreword, pp. xiii–xiv](https://api.pageplace.de/preview/DT0400.9781491931622_A28389484/preview-9781491931622_A28389484.pdf#page=15) · [C# history](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history#c-version-30) · [DevLabs announcement](https://devblogs.microsoft.com/dotnet/reactive-extensions-and-parallel-extensions/) · [Early JavaScript example](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-going-parallel-with-forkjoin/)
+**Historical sources** · [Meijer’s foreword, pp. xiii–xiv](https://api.pageplace.de/preview/DT0400.9781491931622_A28389484/preview-9781491931622_A28389484.pdf#page=15) · [C# history](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history#c-version-30) · [DevLabs announcement](https://devblogs.microsoft.com/dotnet/reactive-extensions-and-parallel-extensions/) · [Podwysocki’s 24 articles from 2010](#historical-references)
 
 ## A search box survives a rewrite
 
@@ -70,6 +72,39 @@ Suppose the first reply arrives at **300 ms** instead of 430. At 300 the travell
 Keep your answer. By Chapter 4 we will have two short programs that disagree about precisely this case.
 
 **Sources** · [Microsoft’s JavaScript lab, exercise 7](https://download.microsoft.com/download/1/6/1/161ABC6D-2CBB-4BFF-B9D8-D28B799FA8D8/Rx%20HOL%20JavaScript.pdf#page=26) · [Older RxJS](https://github.com/Reactive-Extensions/RxJS) · [Version 5 rewrite](https://github.com/ReactiveX/rxjs/blob/5.0.0/README.md) · [5.5 guide](https://github.com/ReactiveX/rxjs/blob/5.5.0/doc/lettable-operators.md) · [Release dates](https://github.com/ReactiveX/rxjs/blob/7.8.2/CHANGELOG.md)
+
+## Historical references
+
+Matthew Podwysocki’s ASP.NET blog records how developers used Rx in 2010. These 24 articles appear in publication order. We omit the recurring title prefix *Introduction to the Reactive Extensions for JavaScript*.
+
+Compare *Wikipedia Lookup* with *Going Parallel with ForkJoin*. The search waits for 250 ms of quiet before switching to the next lookup. The traveller needs the status of every flight. Which replies might we lose if each new flight request cancelled the previous one?
+
+| Date in 2010 | Article | What to look for |
+| --- | --- | --- |
+| 16 Feb | [Introduction to the Reactive Extensions to JavaScript](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-to-javascript/) | Comparing successive mouse positions |
+| 23 Feb | [Creating Observables](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-creating-observables/) | Arrays and DOM events as sources |
+| 27 Feb | [Creating Observers](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-creating-observers/) | Receiving values, errors and completion |
+| 5 Mar | [jQuery Integration](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-jquery-integration/) | Listening for clicks across many elements |
+| 11 Mar | [Composing Callbacks](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-composing-callbacks/) | Detecting a language before translating |
+| 12 Mar | [From Blocking to Async](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-from-blocking-to-async/) | Scheduling a language lookup |
+| 15 Mar | [Wikipedia Lookup](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-wikipedia-lookup/) | Waiting for quiet before switching |
+| 17 Mar | [Composing deeper](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-composing-deeper/) | Excluding the original language |
+| 18 Mar | [The Reactive Extensions for JavaScript Released](https://weblogs.asp.net/podwysocki/the-reactive-extensions-for-javascript-released/) | Plotting tweets on Bing Maps |
+| 19 Mar | [Drag and Drop](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-drag-and-drop/) | Ending a drag on mouse release |
+| 22 Mar | [jQuery Live Event Integration](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-jquery-live-event-integration/) | Handling clicks on newly added buttons |
+| 2 Apr | [Extending jQuery AJAX](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-extending-jquery-ajax/) | Turning JSON requests into Observables |
+| 9 Apr | [A Separation of Concerns](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-a-separation-of-concerns/) | Separating Rx from library adapters |
+| 14 Apr | [Aggregation Part 1](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-aggregation-part-1/) | Testing whether any or all values match |
+| 15 Apr | [Aggregation Part 2](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-aggregation-part-2/) | Counting, summing and averaging |
+| 20 Apr | [New Release and Joins](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-new-release-and-joins/) | Matching pairs of key presses |
+| 23 Apr | [Going Parallel with ForkJoin](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-going-parallel-with-forkjoin/) | Collecting the status of several flights |
+| 4 May | [Refactoring a Game](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-refactoring-a-game/) | Moving a Pong paddle with the arrow keys |
+| 11 May | [Async Method Chaining](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-async-method-chaining/) | Fetching a tweet and displaying it |
+| 17 May | [Custom Schedulers](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-custom-schedulers/) | Controlling the pace of a sequence |
+| 17 May | [The Final Countdown Timer](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-the-final-countdown-timer/) | Counting down to the next refresh |
+| 29 May | [Wrapping the Dojo API](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-wrapping-the-dojo-api/) | Adapting Dojo events and AJAX calls |
+| 5 Jun | [MooTools Integration](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-mootools-integration/) | Listening for events and making requests |
+| 18 Jun | [Conditionals](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-conditionals/) | Choosing a source with If or Case |
 
 ---
 
