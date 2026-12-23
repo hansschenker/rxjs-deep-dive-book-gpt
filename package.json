@@ -1,0 +1,14 @@
+{
+  "name": "rxjs-deep-dive-book-gpt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "test": "npm run build && node --test test/station-search.test.mjs",
+    "demo": "npm run build && node dist/demo.js"
+  },
+  "dependencies": { "rxjs": "7.8.2" },
+  "devDependencies": { "typescript": "5.8.3" },
+  "engines": { "node": ">=22" }
+}

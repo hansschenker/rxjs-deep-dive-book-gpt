@@ -1,0 +1,120 @@
+# Where RxJS Deep Dive goes next
+
+[Book](README.md) · [Video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt) · [Research map](https://github.com/hansschenker/rxjs-gpt-network)
+
+## How to read the plan
+
+Chapters 1–4 are available as a first draft. Chapters 5–24 below are a proposed route through the RxJS Endeavour. Each starts from an observable problem and ends with something the reader can check. The linked research gives the longer argument. Readers can follow the book without learning the notation of every research project.
+
+One example carries the opening part. A traveller typing Bern sometimes gets Berlin back. The next parts deliberately change the domain. A rule that works for station suggestions can lose a payment, while a rule that protects payments can leave a search box several replies behind.
+
+## Part I · Where RxJS came from
+
+| Chapter | Question | Evidence |
+| --- | --- | --- |
+| [1 · History and evolution](chapters/01-history-and-evolution.md) | How can two successful requests produce the wrong screen? | A request log and a historical search example |
+| [2 · The influence of LINQ](chapters/02-linq.md) | What does a limit count? | Reverse two operations and inspect which inputs were read. |
+| [3 · The influence of Rx.NET](chapters/03-rx-net.md) | Who initiates delivery and who can stop it? | Compare two timing rules on the same four edits. |
+| [4 · From first principles](chapters/04-first-principles.md) | Which event makes a result stale? | Record the lifetime of every lookup. |
+
+## Part II · From familiar JavaScript to reactive computation
+
+### 5 · From folds to RxJS
+
+A bicycle station starts with eight bikes. The changes are +3, −2 and +1. The dispatcher needs 11, 9 and 10 as they happen. The accountant needs 10 at closing. Use one update function with `scan` and `reduce`. Ask what happens if the station never closes. This is our entry into functional abstractions of iteration.
+
+### 6 · Functions, operators and composition
+
+Start with a temperature conversion. Move it from a single value to an array and then to an Observable. Distinguish calling a function, configuring `map` and composing a pipeline. Predict which function runs at construction and which runs for each arrival. Read the type of the whole composition from its pieces.
+
+### 7 · From event sources to connections
+
+Compare a saved list, an interval and a button. Describe what exists before subscription, what subscribing starts and what is already happening outside the program. Follow `next`, `error` and `complete` downstream. Follow subscription and teardown towards the producer. Remove a listener and confirm what keeps running.
+
+### 8 · State remembers a history
+
+Turn button clicks into actions. Merge additions and removals, then use a pure update function and `scan` to obtain a stream of models. Show exactly when the initial model becomes visible. Introduce feedback by asking which later action a full station should cause.
+
+**Explore further** · [First Principles](https://github.com/hansschenker/rxjs-from-first-principles) · [Functional programming](https://github.com/hansschenker/rxjs-fp) · [State machines](https://github.com/hansschenker/rxjs-statemachine) · [Communication](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-16.md)
+
+## Part III · Decide what should flow, when and to whom
+
+### 9 · Find an operator by intention
+
+Begin with “stop adjacent repeats” and “show each station once”. Compare `distinctUntilChanged` and `distinct` on A, A, B, A. Use the 42 Essential Computations as a navigation aid. The 13 value, 14 time and 15 concurrency entries tell readers where to look. One API can serve several intentions.
+
+### 10 · Time as an input
+
+Give four operators the same burst of pointer movements. Predict the first value, last value, silence and completion for each rule. Change the clock or replace a fixed delay with a control source. Distinguish scheduling the connection from scheduling the delivery of notifications.
+
+### 11 · Combining sources
+
+A shopping basket has quantity, price and a print button. Which change should recalculate a total, and which should print a receipt? Compare `combineLatest`, `withLatestFrom`, `zip` and `forkJoin`. Change the first arrival and completion of one input to expose hidden assumptions.
+
+### 12 · When another job arrives
+
+A file upload can overlap, a save must queue, a search can replace a Branch and a second submit may be ignored. Compare `mergeMap`, `concatMap`, `switchMap` and `exhaustMap` on the same competing arrivals. Limit active uploads and count what remains queued.
+
+### 13 · Who owns the work?
+
+Put two displays beside an apple conveyor. Connect the second display late. Move `share` from before to after `scan`, then try a one-value replay with explicit reference counting. Track producer starts, shared state, what a late arrival sees and when the last consumer leaves.
+
+### 14 · Stopping, failing and trying again
+
+A lookup fails while the user is still typing. Place recovery inside a Branch, then outside the switch. Predict which future edits are still accepted. Move a stop signal across the same boundary. Distinguish completion, failure, explicit unsubscription and resubscription.
+
+**Explore further** · [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox) · [Decision tree](https://github.com/hansschenker/rxjs-decision-tree) · [Time families](https://github.com/hansschenker/rxjs-tof) · [Reactive lifetime](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-07.md)
+
+## Part IV · Describe and verify behavior
+
+### 15 · Read the entire workflow
+
+Draw one workflow from five perspectives. What is described? How does it compose? Who connects? What executes? How does each connection end? Use a diamond-shaped dependency to explain how a view can briefly combine values from two different changes.
+
+### 16 · Separate strategy, policy and parameters
+
+Compare the structure of four operators that each create a Branch. The type signatures alone leave important choices open. State the strategy, choose a rule for competing work, set a capacity or duration and predict the observable consequences. Separate these levels from the five perspectives in Chapter 15.
+
+### 17 · What can we change safely?
+
+Fuse two pure, value-only projections and check the result. Repeat with an index-aware function across a filter. Compare the values, order, time and resources. Introduce algebra and parametricity through the assumptions required to justify a refactoring.
+
+### 18 · Turn a sentence into a test
+
+Take the sentence “a new edit invalidates a search immediately”. Write a Given–When–Then example before choosing code. Draw a short state table and record an expected subscription interval. Learn what a marble diagram can show and what an output-only assertion misses.
+
+### 19 · Read and build an operator
+
+Follow one operator through its contract, source and tests. Trace what it remembers and when it releases resources. Give a commonly repeated composition a domain name. Compare a standard implementation and a functional teaching implementation against the same expectations.
+
+**Explore further** · [Sixteen foundations](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-01-16-INSIGHTS.md) · [Five levels](https://github.com/hansschenker/rxjs-5-levels) · [Algebra](https://github.com/hansschenker/rxjs-algebra-of-operations) · [Behavior specification](https://github.com/hansschenker/rob-sn) · [Marble-driven design](https://github.com/hansschenker/rxjs-mdd) · [Clean Code](https://github.com/hansschenker/rxjs-clean-code)
+
+## Part V · From intention to a working application
+
+### 20 · Ask the missing question
+
+A product owner asks us to “keep the latest”. Revisit the two meanings in Chapter 4. Record the source, trigger, value, cardinality, time, concurrency, cancellation and termination decisions in plain language. Translate them into a small structured description and mark any unanswered question.
+
+### 21 · Construct and check a workflow
+
+Use the description to choose candidate operators. Explain why a candidate satisfies each rule. Compare the generated or handwritten workflow with examples specified independently. Introduce the Intention Model, Intention Language and Construction Engine through that one task.
+
+### 22 · Observe a running workflow
+
+Record connection, notification and teardown events. Relate a reply to its Branch. Show how a diagnostic subscription can accidentally duplicate work. Distinguish observation, replay and interpretation. Test that adding a trace preserves the behavior being investigated.
+
+### 23 · Make the application reactive
+
+Build a small interface from typed DOM events, actions, model updates, effects and rendering. Put an animation under the same lifetime as its view. Make sharing an explicit architectural decision. Disconnect the view and account for every resource.
+
+### 24 · The station finder revisited
+
+Bring the traveller back. Clear outdated suggestions, recover from one failed lookup, connect two views to the same state and close them at different times. Deliver a working station finder with tests covering the visible result and the work the user never sees.
+
+**Explore further** · [Intention Model](https://github.com/hansschenker/rxjs-rim) · [Intention Language](https://github.com/hansschenker/rxjs-ril) · [Construction Engine](https://github.com/hansschenker/rxjs-cse) · [Observation](https://github.com/hansschenker/rxjs-fiddle) · [Debugger](https://github.com/hansschenker/rxjs-debugger-782) · [SPA](https://github.com/hansschenker/rxjs-spa)
+
+## Where the deeper investigations belong
+
+The [Knowledge Web](https://github.com/hansschenker/rxjs-knowledge-web) connects the research projects. The [network plan](https://github.com/hansschenker/rxjs-gpt-network) explains their dependencies. This book follows those ideas in teaching order. It introduces a concrete operator before its general theory where that gives the reader a useful example to think with.
+
+A reader can understand a state transition without first learning Mealy tuples. A reader can test a deadline before studying temporal logic. The formal models, complete operator catalogue, semantic retrieval and implementation reviews belong in linked investigations. The [research workplan](https://github.com/hansschenker/rxjs-gpt-workplan) tracks their own progress separately.

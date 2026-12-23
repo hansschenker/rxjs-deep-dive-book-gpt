@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 810" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">When does the Ber lookup close?</title>
+  <desc id="desc">Two station searches use the same clock. B, Be, Ber and Bern arrive at 0, 40, 90 and 230 milliseconds. Both searches wait 100 milliseconds after each edit. Ber starts at 190. Switching after quiet lets the Ber reply through at 300, but switching on each edit cancels Ber at 230. Both start Bern at 330, deliver Bern at 380 and complete at 500 milliseconds.</desc>
+  <style>
+    text {font-family:Arial, "Liberation Sans", sans-serif; font-size:26px; fill:#112740}
+    .title {font-size:46px;font-weight:700;letter-spacing:-1px}
+    .heading {font-size:30px;font-weight:700}
+    .bold {font-weight:700}
+    .accent {fill:#b32759}
+    .teal {fill:#007269}
+    .muted {fill:#435c73}
+    .light {fill:white}
+    .tick {font-size:24px;font-weight:700}
+    .guide {fill:none;stroke:#cbd9e3;stroke-width:2}
+    .trigger {stroke:#b32759;stroke-width:3;stroke-dasharray:6 6}
+  </style>
+  <!-- The common clock maps t milliseconds to x = 240 + 2.2t. -->
+  <defs>
+    <g id="lanes">
+      <rect x="32" y="0" width="1376" height="224" rx="18" fill="white" stroke="#d5e2ea" stroke-width="2"/>
+      <g class="guide">
+        <path d="M240 58V170 M328 58V170 M438 58V170 M658 0V170 M900 0V170 M966 0V170 M1076 0V170 M1340 0V170"/>
+        <path d="M240 89H1340 M240 149H1340"/>
+        <path d="M746 0V170" class="trigger"/>
+      </g>
+      <text x="58" y="98" class="muted">Wait</text>
+      <text x="58" y="158" class="muted">Lookup</text>
+      <!-- A new edit replaces the wait at 40 and again at 90. -->
+      <g fill="#dce8f3">
+        <rect x="240" y="68" width="88" height="42" rx="7"/>
+        <rect x="328" y="68" width="110" height="42" rx="7"/>
+        <rect x="438" y="68" width="220" height="42" rx="7"/>
+        <rect x="746" y="68" width="220" height="42" rx="7"/>
+      </g>
+      <path d="M328 68V110 M438 68V110" stroke="white" stroke-width="4"/>
+      <g text-anchor="middle" class="bold">
+        <text x="284" y="98">B</text>
+        <text x="383" y="98">Be</text>
+        <text x="548" y="98">Ber</text>
+        <text x="856" y="98">Bern</text>
+        <rect x="966" y="128" width="110" height="42" rx="7" fill="#007269"/>
+        <text x="1021" y="158" class="light">Bern</text>
+        <circle cx="1076" cy="149" r="9" fill="white" stroke="#007269" stroke-width="5"/>
+        <text x="977" y="207" text-anchor="start" class="teal">Bern shown at 380 ms</text>
+        <text x="1340" y="207" class="muted">Done</text>
+      </g>
+      <path d="M658 105V134 M966 105V134" stroke="#526e88" stroke-width="3"/>
+      <path d="M1340 127V171" stroke="#112740" stroke-width="6"/>
+    </g>
+  </defs>
+  <rect width="1440" height="810" fill="#f3f7fb"/>
+  <text x="55" y="61" class="title">When does the Ber lookup close?</text>
+  <text x="56" y="103" class="muted">Both searches wait for 100 ms of quiet. The Ber lookup takes 110 ms and Bern takes 50 ms.</text>
+  <text x="58" y="160" class="bold">Edit</text>
+  <text x="58" y="218" class="muted">Time (ms)</text>
+  <g text-anchor="middle" class="bold">
+    <text x="240" y="160">B</text>
+    <text x="328" y="160">Be</text>
+    <text x="438" y="160">Ber</text>
+    <text x="746" y="160" class="accent">Bern</text>
+    <text x="1340" y="160" class="muted">End</text>
+  </g>
+  <path d="M240 179H1340 M658 172V187 M900 172V187 M966 172V187 M1076 172V187 M1340 168V190" fill="none" stroke="#526e88" stroke-width="3"/>
+  <g fill="#112740">
+    <circle cx="240" cy="179" r="8"/>
+    <circle cx="328" cy="179" r="8"/>
+    <circle cx="438" cy="179" r="8"/>
+    <circle cx="746" cy="179" r="10" fill="#b32759"/>
+  </g>
+  <g text-anchor="middle" class="tick">
+    <text x="240" y="218">0</text>
+    <text x="328" y="218">40</text>
+    <text x="438" y="218">90</text>
+    <text x="658" y="218">190</text>
+    <text x="746" y="218" class="accent">230</text>
+    <text x="900" y="218" class="accent">300</text>
+    <text x="966" y="218">330</text>
+    <text x="1076" y="218" class="teal">380</text>
+    <text x="1340" y="218">500</text>
+  </g>
+  <g transform="translate(0 242)">
+    <use xlink:href="#lanes"/>
+    <text x="58" y="43" class="heading">A · Switch after quiet</text>
+    <rect x="658" y="128" width="242" height="42" rx="7" fill="#b32759"/>
+    <text x="779" y="158" text-anchor="middle" class="light bold">Ber</text>
+    <circle cx="900" cy="149" r="9" fill="white" stroke="#b32759" stroke-width="5"/>
+    <text x="912" y="207" text-anchor="end" class="accent bold">Ber shown at 300 ms</text>
+  </g>
+  <g transform="translate(0 482)">
+    <use xlink:href="#lanes"/>
+    <text x="58" y="43" class="heading">B · Switch on every edit</text>
+    <rect x="658" y="128" width="88" height="42" rx="7" fill="#b32759"/>
+    <text x="695" y="158" text-anchor="middle" class="light bold">Ber</text>
+    <circle cx="746" cy="149" r="16" fill="white" stroke="#b32759" stroke-width="3"/>
+    <path d="M739 142L753 156 M753 142L739 156" stroke="#b32759" stroke-width="5" stroke-linecap="round"/>
+    <text x="746" y="207" text-anchor="middle" class="accent bold">Ber cancelled at 230 ms</text>
+  </g>
+  <text x="720" y="770" text-anchor="middle" class="heading">Switching at <tspan class="accent">230 ms</tspan> keeps the outdated reply at <tspan class="accent">300 ms</tspan> off the screen.</text>
+</svg>

@@ -1,0 +1,119 @@
+# 2. How LINQ influenced RxJS
+
+[RxJS Deep Dive](../README.md) · [Previous chapter](01-history-and-evolution.md) · [Next chapter](03-rx-net.md)
+
+## What does “the first two” count?
+
+To reproduce the problem at the station, we save the edits in a log. We add a small complication. A pasted entry has a space at each end. Here are the four entries, with quotation marks to make the spaces visible.
+
+| Position | Recorded text | After trimming | At least two characters? |
+| --- | --- | --- | --- |
+| 1 | `"B"` | `"B"` | No |
+| 2 | `" Be "` | `"Be"` | Yes |
+| 3 | `"Ber"` | `"Ber"` | Yes |
+| 4 | `"Bern"` | `"Bern"` | Yes |
+
+The team wants to inspect the first two useful queries. A colleague sends back one query, Be. You expected Be and Ber. Who made a mistake?
+
+Read these two instructions aloud.
+
+1. Keep useful entries. Take the first two of those.
+2. Take the first two entries. Keep the useful ones among them.
+
+The colleague counted edits. You counted matches. Both applied the same rule for usefulness. They disagreed about where in the computation counting should begin.
+
+### A language for asking questions
+
+LINQ stands for Language Integrated Query. One of its lasting contributions is the ability to describe a question in small operations whose results can be used by the next operation. Our question uses projection, selection and a limit. Rearranging two of those operations produces a different, perfectly sensible question.
+
+This chapter uses **LINQ to Objects**, which works over enumerable .NET sequences. LINQ also supports query providers that translate expressions, for example into database queries. A database engine would introduce different questions about execution. An in-memory log is enough to see the idea we want to carry into RxJS.
+
+## Read the query in both directions
+
+Here is our first instruction in C#. You need only three words to read it. `Select` computes a replacement, `Where` keeps a match and `Take` limits how many matches can reach the reader.
+
+```csharp
+var edits = new[] { "B", " Be ", "Ber", "Bern" };
+
+var useful = edits
+    .Select(text => text.Trim())
+    .Where(query => query.Length >= 2)
+    .Take(2);
+
+foreach (var query in useful)
+    Console.WriteLine(query);
+```
+
+**Read down the page for meaning.** Each text becomes a trimmed query. Short queries disappear. The first two survivors reach the console.
+
+**Read back up for demand.** The loop asks for its first item. The limit asks the filter for one match. The filter asks the projection for an item. B is too short, so the filter asks again. Be travels back to the loop. On the next request, Ber passes. The limit is now satisfied. This traversal has no reason to inspect Bern.
+
+This is a useful kind of laziness. Building this query describes the work. Enumerating it performs the work. Even though our array already exists, its elements need not all be examined. Other LINQ operations have different contracts. Ordering an arbitrary sequence generally requires seeing all the input before emitting the first sorted item.
+
+### A small experiment
+
+Move `.Take(2)` above `.Where(...)`. The filter now has access to B and Be. When it asks for another item, the limit is exhausted. The only printed result is Be.
+
+**Further reading** · [LINQ query operators](https://learn.microsoft.com/en-us/dotnet/csharp/linq/standard-query-operators/) · [Streaming, buffering and execution](https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/introduction-to-linq-queries#classification-table)
+
+## Carry the question into JavaScript
+
+In [exercise 4 of Microsoft’s early JavaScript lab](https://download.microsoft.com/download/1/6/1/161ABC6D-2CBB-4BFF-B9D8-D28B799FA8D8/Rx%20HOL%20JavaScript.pdf), students used LINQ’s Select and Where to work with mouse positions. Today we call these operations map and filter.
+
+For a controlled comparison we use an RxJS source that can deliver all four edits during subscription. We have removed the clock from the experiment for a moment.
+
+```ts
+import { filter, map, of, take } from 'rxjs'
+
+const edits$ = of('B', ' Be ', 'Ber', 'Bern')
+const trim = (text: string) => text.trim()
+const longEnough = (query: string) => query.length >= 2
+
+const useful$ = edits$.pipe(
+  map(trim),
+  filter(longEnough),
+  take(2)
+)
+
+useful$.subscribe(query => console.log(query))
+```
+
+A trailing `$` is our naming convention for an Observable. The two small functions know about text. The operators know when to apply those functions and what to do with their results.
+
+The difference from the C# loop appears when we follow the second match. Here `of` pushes values to its subscriber. After forwarding Ber, `take(2)` completes its output and the connection back to this source closes. The synchronous producer observes that closure and stops. Bern exists as an argument to `of`, yet it never crosses the source connection.
+
+| Order after trimming | Entries observed at the source | Output |
+| --- | --- | --- |
+| `filter` then `take` | `"B"`, `" Be "`, `"Ber"` | Be, Ber |
+| `take` then `filter` | `"B"`, `" Be "` | Be |
+
+The [companion test](../test/station-search.test.mjs) records arrivals before the first operation as well as the values delivered to the consumer. A test of the output alone could miss a source that continued to do unnecessary work.
+
+> The position of a limit tells you what it counts. The direction of communication tells you how the work stops.
+
+## How far does the comparison carry?
+
+We can translate a surprising number of questions by recognizing their purpose. The rightmost column marks a point where an RxJS programmer needs to ask something more.
+
+| Question | LINQ to Objects | RxJS | Follow-up question |
+| --- | --- | --- | --- |
+| What does each item become? | `Select` | `map` | Could the result itself be an Observable? |
+| Which items qualify? | `Where` | `filter` | Can a later item qualify after a failure? |
+| How many may pass? | `Take` | `take` | Which connection closes at the limit? |
+| What is the final total? | `Aggregate` | `reduce` | Will the source ever complete? |
+| How many arrived? | `Count` | `count` | When is that number knowable? |
+| How do we collect results from many sequences? | `SelectMany` | `mergeMap` or `concatMap` | May work overlap? Must order be preserved? |
+
+A count exposes the limit of a word-for-word translation. Calling LINQ’s `Count()` returns a number when it finishes. Applying the RxJS operator `count()` gives a new Observable that can emit the number on normal completion. While a live input is merely quiet, one more edit is always possible. A running count calls for a different question and a different operation, `scan`.
+
+The same distinction matters for `SelectMany`. A nested traversal of ordinary collections visits one sequence after another. A remote lookup can still be running when the next query arrives. We now have a policy to choose.
+
+### Check your understanding
+
+A source offers B, Be and then silence forever. Our first-two-matches query has produced Be. Does it complete? **No.** It still needs another match or a terminal notification. An explicit cancellation can close the connection silently.
+
+**Historical comparison** · [LINQ families across three generations of Rx](https://github.com/hansschenker/rxjs-dna/blob/main/docs/linq-history.md) · [RxJS 7.8.2 take](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts)
+
+---
+
+[Run both orders](../README.md#run-the-station-search) · [Continue to Rx.NET](03-rx-net.md)

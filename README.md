@@ -1,0 +1,53 @@
+# RxJS Deep Dive
+
+## From first principles to working reactive applications
+
+**Hans Schenker** · Author and teaching direction  
+**ChatGPT (OpenAI)** · AI co-author
+
+[Read Part I as a PDF](editions/RxJS-Deep-Dive-Part-I.pdf) · [Start Chapter 1](chapters/01-history-and-evolution.md) · [Book plan](journey.md) · [Video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt)
+
+*First draft of Chapters 1–4 · 23 December 2026 · Examples use RxJS 7.8.2*
+
+## To the reader
+
+A traveller types **Bern**. The list shows Bern. Then Berlin appears. Two requests succeeded and the screen is wrong.
+
+If you know a little JavaScript, you can already reason about that puzzle. What arrived? In which order? Which event should have taken away the first request’s right to change the display? You can answer those questions before you know a single RxJS operator.
+
+That is how we will study RxJS. First we will describe a situation in ordinary language. Then we will make a promise precise enough to test. Only then will we choose the code and watch what happens. We call this sequence **intuition, specification and verification**.
+
+We wrote this book for developers who want to make decisions about reactive programs and explain those decisions to another person. A few C# lines appear in the history of LINQ. We read them together. No .NET setup is needed.
+
+## Part I · The origins of a reactive workflow
+
+| Chapter | What we investigate |
+| --- | --- |
+| [1. RxJS history and evolution](chapters/01-history-and-evolution.md) | Why an early Microsoft search example still matters to JavaScript developers |
+| [2. How LINQ influenced RxJS](chapters/02-linq.md) | How the order of two familiar operations changes both the answer and the work |
+| [3. How Rx.NET influenced RxJS](chapters/03-rx-net.md) | How a push protocol, sequence queries and a clock fit together |
+| [4. RxJS from first principles](chapters/04-first-principles.md) | How to choose a cancellation boundary and demonstrate it with a counterexample |
+
+[See the two search timelines side by side](figures/when-ber-closes.svg). The [proposed remaining chapters](journey.md) follow our RxJS Endeavour from functions and state through operator choice, verification, construction, debugging and application design. Each chapter introduces one problem. The research links are optional.
+
+## Run the station search
+
+Use Node.js 22 or later with npm. From a checkout of this repository, run the following commands.
+
+```bash
+npm ci
+npm run demo
+npm test
+```
+
+The demonstration runs locally with a virtual clock. No station service or API key is involved. Each reply is labelled with the query it answers. Chapter 2 uses a synchronous sequence. The other chapters replay the same four edits. In Chapter 4 the first reply is deliberately faster, which exposes a flaw that slow responses hide.
+
+Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) and [the tests](test/station-search.test.mjs) side by side. Try changing the duration of the Ber lookup in the demonstration. Keep the expectations in the tests independent of the program you are testing.
+
+## How the book and course fit together
+
+The book holds the explanations, evidence, figures and executable examples. The [video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt) turns those examples into spoken questions, screen demonstrations and pauses for predictions. The [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox) provides a place to explore alternative operators independently.
+
+Hans Schenker set the direction of the project, developed the teaching questions and chose the opening sequence. ChatGPT (OpenAI), as AI co-author, contributed research, prose, worked examples, figures and verification. The earlier teaching text *From folds to RxJS* credits **GPT-6.3 Astra** as AI co-author. The current chapters are drafts for editorial review.
+
+The historical accounts and technical sources are linked where they are used. The station finder is our teaching example. Its times are illustrative. The [research network](https://github.com/hansschenker/rxjs-gpt-network) and [Knowledge Web](https://github.com/hansschenker/rxjs-knowledge-web) provide a path into the underlying investigations.
