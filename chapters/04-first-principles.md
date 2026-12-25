@@ -237,6 +237,107 @@ Run `npm test` to check the predictions. The [pagination tests](../test/paginati
 
 **Explore** · [Virtual-time experiment](../src/pagination-demo.ts) · [CF-24 teaching model](https://github.com/hansschenker/rxjs-cf/blob/78b42f84a204729dd78b58f6717a8300a3774c11/docs/CF-24.md#two-level-teaching-model) · [RxJS 7.8.2 expansion](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/expand.ts) · [Sharing and replay](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/shareReplay.ts)
 
+## A three-level teaching model
+
+**Reactive Examples · Reactive Experiments · Reactive Applications**
+
+Try [Drag and drop](https://github.com/hansschenker/rxjs-examples/blob/7f03671b43c2fe8985481342d33f9c407060ee6d/src/samples/dragndrop.ts) in our [collection of 25 RxJS examples](https://github.com/hansschenker/rxjs-examples/blob/7f03671b43c2fe8985481342d33f9c407060ee6d/README.md#three-levels-of-reactive-learning). Press the token, move it, release it and keep moving. The token stops. A second press starts another drag. You have just identified the lifetime of one gesture.
+
+How far can we take that observation? In the [two-level model](#a-two-level-teaching-model) we followed a result and then its connections. We can use both ways of reading a workflow at every level of learning. What changes is the question we ask.
+
+| Learning level | Question | Evidence |
+| --- | --- | --- |
+| Reactive Examples | What happens when I do this? | One observable behavior I can predict and reproduce |
+| Reactive Experiments | Which decision accounts for the difference? | The same inputs under different rules, with replies and connection times recorded |
+| Reactive Applications | Which rules must work together, and who owns the work? | Several views sharing state, recovering from failure and releasing work when they leave |
+
+### Level 1 — Reactive Examples
+
+**Observe one behavior.** A traveller changes **Ber** to **Bern**. Our rule says that only the latest request may supply a reply. Can Berlin still appear after Bern?
+
+Reset the clock. Earlier we studied how long to wait after an edit. Here we start with requests already issued. There is no wait for quiet. A lookup begins when we connect to it and gives one reply before completing.
+
+| Request | Arrival | Time from connection to reply |
+| --- | ---: | ---: |
+| A · Ber | 0 ms | 300 ms |
+| B · Bern | 100 ms | 50 ms |
+
+At 100 ms the new request closes A and starts B. **Bern arrives at 150 ms.** Nothing arrives at 300 ms.
+
+Suppose a colleague shows you just the reply at 150 ms. Could you tell whether A ever started? Could you even tell whether A is still running? Leave the clock running and look at the connections.
+
+### Level 2 — Reactive Experiments
+
+**Keep the arrivals and durations fixed. Change one policy.** Give each run its own virtual clock. The input completes at 101 ms. A is still active when B arrives in every run.
+
+Before reading the results, write down two decisions for each rule. *Does B start now, later or never? May A still reply?* These are the decisions a flattening operator makes when a new value could open another Branch.
+
+![Four timelines show A and B overlapping, A closing early, B waiting until A finishes, and B never starting.](../figures/flattening-policies.svg)
+
+| Policy | Operator | Decision at 100 ms | Replies in order | Result completes |
+| --- | --- | --- | --- | ---: |
+| Allow overlap | `mergeMap` | Start B alongside A | B at 150 ms, A at 300 ms | 300 ms |
+| Only latest | `switchMap` | Close A, then start B | B at 150 ms | 150 ms |
+| Queue | `concatMap` | Keep B waiting until A completes | A at 300 ms, B at 350 ms | 350 ms |
+| Ignore while busy | `exhaustMap` | Let A continue and discard B | A at 300 ms | 300 ms |
+
+The first two rows look identical at 150 ms if you watch only replies. Look back to 100 ms. In the first row A is still connected. In the second it has already closed. That single difference determines whether Berlin can come back.
+
+**How can a 50 ms lookup finish at 350 ms?** B arrives at 100 ms, spends 200 ms in the queue and starts at 300 ms. Only then does its 50 ms clock begin. The input’s completion at 101 ms tells us that no more requests will arrive. Each result waits for the work its rule accepted.
+
+**Try removing the overlap.** Move B to 400 ms and complete the input at 401 ms. Which rule did we use if A replies at 300 ms and B at 450 ms? All four produce that trace. To tell the rules apart, give them a decision to make while A is active.
+
+### Level 3 — Reactive Applications
+
+**Choose a policy and give the work an owner.** The traveller needs one current list and a count beside it. Choose the only-latest rule. Return B to 100 ms. This time a reply contains matching stations. Bern has two matches in our example, **Bern** and **Bern Wankdorf**.
+
+The list and badge connect at 0 ms. Both read the same model. The idle model and each loading action give the list an empty array and the badge a zero. That explains the two zeros at 0 ms. A new search clears any earlier names immediately.
+
+**Close the list at 120 ms.** B has been running for 20 ms. Who still needs its answer?
+
+| What remains connected? | What happens to B? | What happens at 150 ms? |
+| --- | --- | --- |
+| The badge | Its subscription keeps the shared search alive. | The badge shows **2** and completes. |
+| Neither view | Closing the last connection cancels B’s timer at 120 ms. | No reply reaches either view. |
+
+The earlier search let a lookup error end the workflow. Here we want the traveller to be able to try again. A failed lookup produces a **failed** action within its own Branch. If the input is still open, the next request can start. The [recovery test](../test/flattening.test.mjs) lets Bern fail and then successfully finds Zürich HB.
+
+The [examples gallery](https://github.com/hansschenker/rxjs-examples/blob/7f03671b43c2fe8985481342d33f9c407060ee6d/src/main.ts) makes a similar ownership decision. Switch an active timer from Demo to TypeScript. The demo closes. Return to Demo and you get a fresh model. Ask the same question in both domains. *Which connection still needs this work?*
+
+### Verify the decisions
+
+Run these commands in the book directory with Node.js 22 or later. The [demonstration](../src/flattening-demo.ts) uses virtual time and local replies.
+
+```bash
+npm ci
+npm run demo:flattening
+npm test
+```
+
+In runs 1–4, compare `arrive`, `start`, `cancel` and `reply`. Find the cancellation of A and the run in which B never starts. The [tests](../test/flattening.test.mjs) check the two Branch subscriptions separately from the replies. In runs 5 and 6, find the last connection to close at 120 ms. A timer can release its scheduled work. Stopping a real transfer depends on the network adapter, and closing a connection cannot undo work already done on a server.
+
+Read the [four workflows](../src/flattening.ts) side by side. Each accepts the same request sequence and the same lookup function. Then find the rule we selected inside `createStationFinder`.
+
+```typescript
+const model$ = requests$.pipe(
+  switchMap(load),
+  scan(update, initialModel),
+  startWith(initialModel),
+  shareReplay({ bufferSize: 1, refCount: true })
+)
+
+const list$ = model$.pipe(map(readStations))
+const count$ = model$.pipe(map(countStations))
+```
+
+In **Model–View–Update**, `load` supplies actions. The pure `update` function decides what each action means. `scan` remembers the resulting model. The first view activates the workflow. Sharing before the Split lets a second view read the latest model without starting another lookup.
+
+**One last prediction.** Go back to the queue. The input completes at 101 ms. What if the only observer leaves at 120 ms? The active lookup closes, the waiting request never starts and the observer receives no completion. Compare that with the 350 ms finish when the observer stays.
+
+> **The domain changes. The reactive computation model remains the same.**
+
+**Explore** · [Original four-policy experiment](https://github.com/hansschenker/rxjs-examples/blob/7f03671b43c2fe8985481342d33f9c407060ee6d/tests/experiments.test.ts) · [Three levels of reactive learning](https://github.com/hansschenker/rxjs-examples/blob/7f03671b43c2fe8985481342d33f9c407060ee6d/README.md#three-levels-of-reactive-learning) · [Essential Statements 173–175](https://github.com/hansschenker/rxjs-cse-glossary/blob/143b1bcc39c8812b521f00579f1ac867d3ee1599/ESSENTIAL-STATEMENTS.md#what-the-rxjs-examples-teach)
+
 *Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
 
 ---

@@ -15,7 +15,7 @@ One example carries the opening part. A traveller typing Bern sometimes gets Ber
 | [1 · History and evolution](chapters/01-history-and-evolution.md) | How can two successful requests produce the wrong screen? | A request log and a historical search example |
 | [2 · The influence of LINQ](chapters/02-linq.md) | What does a limit count? | Reverse two operations and inspect which inputs were read. |
 | [3 · The influence of Rx.NET](chapters/03-rx-net.md) | How can very different event sources be composed? | Choose one station from three sources, then compare two timing rules on four edits. |
-| [4 · From first principles](chapters/04-first-principles.md) | Which event makes a result stale? Who keeps a request alive? | Record the lifetime of each lookup, then [count page requests across two displays](chapters/04-first-principles.md#a-two-level-teaching-model). |
+| [4 · From first principles](chapters/04-first-principles.md) | Which event makes a result stale? Who keeps a request alive? | [Count page requests across two displays](chapters/04-first-principles.md#a-two-level-teaching-model), then [compare four policies and build a shared station finder](chapters/04-first-principles.md#a-three-level-teaching-model). |
 
 ## Part II · From familiar JavaScript to reactive computation
 
@@ -53,7 +53,7 @@ A shopping basket has quantity, price and a print button. Which change should re
 
 ### 12 · When another job arrives
 
-A file upload can overlap, a save must queue, a search can replace a Branch and a second submit may be ignored. Compare `mergeMap`, `concatMap`, `switchMap` and `exhaustMap` on the same competing arrivals. Limit active uploads and count what remains queued.
+Return to [Chapter 4’s four-policy experiment](chapters/04-first-principles.md#a-three-level-teaching-model). A file upload can overlap, a save must queue, a search can replace a Branch and a second submit may be ignored. Choose among `mergeMap`, `concatMap`, `switchMap` and `exhaustMap` for each case. Limit active uploads and count what remains queued.
 
 ### 13 · Who owns the work?
 

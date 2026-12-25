@@ -26,7 +26,7 @@ We wrote this book for developers who want to make decisions about reactive prog
 | [1. RxJS history and evolution](chapters/01-history-and-evolution.md) | Why an early Microsoft search example still matters to JavaScript developers |
 | [2. How LINQ influenced RxJS](chapters/02-linq.md) | How the order of two familiar operations changes both the answer and the work |
 | [3. How Rx.NET influenced RxJS](chapters/03-rx-net.md) | How a common interface makes event sources, callbacks and asynchronous results composable |
-| [4. RxJS from first principles](chapters/04-first-principles.md) | When to cancel a lookup and how to tell whether two displays share the work |
+| [4. RxJS from first principles](chapters/04-first-principles.md) | When to cancel a lookup, how four policies handle a competing request and who keeps the work alive |
 
 [See the two search timelines side by side](figures/when-ber-closes.svg). The [proposed remaining chapters](journey.md) follow our RxJS Endeavour from functions and state through operator choice, verification, construction, debugging and application design. Each chapter introduces one problem. The research links are optional.
 
@@ -59,6 +59,12 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 ### Two levels of reactive computation in Chapter 4
 
 [Follow one result, then follow the connections](chapters/04-first-principles.md#a-two-level-teaching-model). The list and the badge agree on five matches. Did the station finder request three pages or six? Run `npm run demo:pagination` to compare the two arrangements. Then move the badge to 12 ms, close the list at 15 ms or refresh during page two. The [workflow](src/pagination.ts), [virtual clock](src/pagination-demo.ts) and [tests](test/pagination.test.mjs) run locally.
+
+### Three levels of reactive learning in Chapter 4
+
+[Reactive Examples, Reactive Experiments and Reactive Applications](chapters/04-first-principles.md#a-three-level-teaching-model) take one station search from a prediction to a working model with two views. Run `npm run demo:flattening`. First compare [four policies on one clock](figures/flattening-policies.svg). Which one makes a 50 ms lookup finish at 350 ms? Then close the list while Bern is loading. Does the badge keep the search alive?
+
+[Pages 33–35 of the reading edition](editions/RxJS-Deep-Dive-Part-I.pdf) · [Typed workflows](src/flattening.ts) · [Six runs](src/flattening-demo.ts) · [Tests](test/flattening.test.mjs)
 
 ## How the book and course fit together
 

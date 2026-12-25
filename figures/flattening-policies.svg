@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" role="img" aria-labelledby="title desc" lang="en" font-family="Arial, Liberation Sans, sans-serif">
+  <title id="title">Two requests, four policies</title>
+  <desc id="desc">A is Ber and B is Bern. All times are in milliseconds. A starts at 0 and B arrives at 100. With mergeMap, B starts immediately and replies at 150, then A replies at 300. With switchMap, A is cancelled at 100 and B replies at 150. With concatMap, B waits until A replies at 300, then B starts and replies at 350. With exhaustMap, B never starts and only A replies at 300.</desc>
+  <rect width="1440" height="810" fill="#f1f6fa"/>
+  <rect width="1440" height="9" fill="#007269"/>
+  <text x="64" y="70" font-size="24" font-weight="700" fill="#007269">REACTIVE EXPERIMENTS  /  COMPARE</text>
+  <text x="1376" y="70" font-size="23" font-weight="700" fill="#435c73" text-anchor="end">RxJS DEEP DIVE  /  CHAPTER 4</text>
+  <text x="62" y="143" font-size="52" font-weight="700" fill="#112740">Two requests, four policies</text>
+  <text x="64" y="193" font-size="29" fill="#435c73">A (Ber) arrives at 0 ms and needs 300 ms. B (Bern) arrives at 100 ms and needs 50 ms.</text>
+
+  <rect x="64" y="226" width="1312" height="452" rx="20" fill="#fff" stroke="#cbd9e3" stroke-width="2"/>
+  <!-- One horizontal scale for all four rows. x = 390 + 2.6 × t, with t in virtual milliseconds. -->
+  <g font-size="24" font-weight="700" fill="#435c73" text-anchor="middle">
+    <text x="96" y="267" text-anchor="start">Operator / policy</text>
+    <text x="390" y="267">0 ms</text>
+    <text x="650" y="267" fill="#007269">100 ms</text>
+    <text x="780" y="267">150 ms</text>
+    <text x="1170" y="267">300 ms</text>
+    <text x="1300" y="267">350 ms</text>
+  </g>
+  <path d="M94 285H1346M94 381H1346M94 477H1346M94 573H1346" stroke="#d7e2ea" stroke-width="2"/>
+  <path d="M390 285V659M780 285V659M1170 285V659M1300 285V659" stroke="#cbd9e3" stroke-width="2"/>
+  <path d="M650 285V659" stroke="#007269" stroke-width="2.5" stroke-dasharray="5 6"/>
+
+  <g font-family="Consolas, Liberation Mono, monospace" font-size="29" font-weight="700" fill="#112740">
+    <text x="96" y="326">mergeMap</text>
+    <text x="96" y="422">switchMap</text>
+    <text x="96" y="518">concatMap</text>
+    <text x="96" y="614">exhaustMap</text>
+  </g>
+  <g font-size="24" fill="#435c73">
+    <text x="96" y="358">Allow overlap</text>
+    <text x="96" y="454">Only latest</text>
+    <text x="96" y="550">Queue</text>
+    <text x="96" y="646">Ignore while busy</text>
+  </g>
+  <g font-size="24" font-weight="700" text-anchor="middle" fill="#112740">
+    <text x="352" y="323">A</text>
+    <text x="352" y="419">A</text>
+    <text x="352" y="515">A</text>
+    <text x="352" y="611">A</text>
+  </g>
+  <g font-size="24" font-weight="700" text-anchor="middle" fill="#007269">
+    <text x="352" y="361">B</text>
+    <text x="352" y="457">B</text>
+    <text x="352" y="553">B</text>
+    <text x="352" y="649">B</text>
+  </g>
+
+  <!-- Horizontal spans track active subscriptions. A filled circle is the sole reply. -->
+  <g stroke-width="9" stroke="#112740">
+    <path d="M390 315H1170M390 411H650M390 507H1170M390 603H1170"/>
+    <path d="M650 353H780M650 449H780M1170 545H1300" stroke="#007269"/>
+  </g>
+  <g fill="#112740">
+    <circle cx="1170" cy="315" r="13"/>
+    <circle cx="1170" cy="507" r="13"/>
+    <circle cx="1170" cy="603" r="13"/>
+  </g>
+  <g fill="#007269">
+    <circle cx="780" cy="353" r="13"/>
+    <circle cx="780" cy="449" r="13"/>
+    <circle cx="1300" cy="545" r="13"/>
+  </g>
+
+  <!-- A closes without a reply. B is queued in row three and ignored in row four. -->
+  <circle cx="650" cy="411" r="14" fill="#fff"/>
+  <path d="M640 401L660 421M640 421L660 401" stroke="#b32759" stroke-width="7" stroke-linecap="round"/>
+  <text x="679" y="419" font-size="23" font-weight="700" fill="#b32759">A cancelled</text>
+  <path d="M650 545H1170" stroke="#526a7e" stroke-width="4" stroke-dasharray="13 8"/>
+  <rect x="833" y="528" width="154" height="34" fill="#fff"/>
+  <text x="910" y="553" font-size="23" font-weight="700" fill="#435c73" text-anchor="middle">B waits</text>
+  <circle cx="650" cy="641" r="13" fill="#fff" stroke="#b32759" stroke-width="4"/>
+  <path d="M641 650L659 632" stroke="#b32759" stroke-width="4"/>
+  <text x="679" y="649" font-size="23" font-weight="700" fill="#b32759">B never starts</text>
+
+  <rect x="64" y="699" width="1312" height="72" rx="16" fill="#112740"/>
+  <g font-size="24" font-weight="700" fill="#fff">
+    <path d="M104 735H159" stroke="#87ded4" stroke-width="9"/>
+    <text x="174" y="744">Active</text>
+    <circle cx="333" cy="735" r="13" fill="#87ded4"/>
+    <text x="360" y="744">Reply</text>
+    <path d="M503 735H561" stroke="#d7e2ea" stroke-width="4" stroke-dasharray="13 8"/>
+    <text x="577" y="744">Waiting</text>
+    <path d="M756 725L776 745M756 745L776 725" stroke="#ffafcd" stroke-width="7" stroke-linecap="round"/>
+    <text x="796" y="744">Cancelled</text>
+    <circle cx="1038" cy="735" r="13" fill="none" stroke="#ffafcd" stroke-width="4"/>
+    <path d="M1029 744L1047 726" stroke="#ffafcd" stroke-width="4"/>
+    <text x="1067" y="744">Never connected</text>
+  </g>
+</svg>
