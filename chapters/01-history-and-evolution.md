@@ -43,8 +43,9 @@ Erik Meijer recalls that his Cloud Programmability team at Microsoft was looking
 | 16 February 2010 | Matthew Podwysocki introduces Rx for JavaScript by comparing successive mouse positions during a drag. |
 | 18 March 2010 | Podwysocki reports the DevLabs release of Rx for JavaScript. His example plots tweets on Bing Maps. |
 | 23 April 2010 | He uses `ForkJoin` to collect flight statuses. The replies can arrive in any order. |
+| 13 May 2010 | In a [.NET Rocks! interview](#matthew-podwysocki-on-early-rxnet-and-rxjs), Podwysocki uses Mouse Drag and Dictionary Suggest to explain when to stop listening. |
 
-An insight can precede an implementation. A preview can precede a stable release. The 2010 dates refer to Podwysocki’s articles. On 15 March, three days before he reported the DevLabs release, he showed how to search Wikipedia as you type.
+An insight can precede an implementation. A preview can precede a stable release. The 2010 dates mark the publication of Podwysocki’s articles and the podcast episode. On 15 March, three days before he reported the DevLabs release, he showed how to search Wikipedia as you type.
 
 **Historical sources** · [Meijer’s foreword, pp. xiii–xiv](https://api.pageplace.de/preview/DT0400.9781491931622_A28389484/preview-9781491931622_A28389484.pdf#page=15) · [C# history](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history#c-version-30) · [DevLabs announcement](https://devblogs.microsoft.com/dotnet/reactive-extensions-and-parallel-extensions/) · [Podwysocki’s 24 articles from 2010](#historical-references)
 
@@ -132,7 +133,104 @@ No requests are shared. Each subscription starts a fresh run. Unsubscribe at 250
 
 **Run the experiment** · After `npm ci`, run `npm run demo:coordination` and `npm test`. Compare the [workflows](../src/coordination.ts), [virtual clock](../src/coordination-demo.ts) and [checks](../test/coordination.test.mjs). The demonstration uses local timers and prints just the IDs from each batch.
 
-Our traveller needed every flight status. Back at the station finder, what should happen to the reply for `Ber` once the traveller has asked for `Bern`?
+Our traveller needed every flight status. Back at the station finder, what should happen to the reply for `Ber` once the traveller has asked for `Bern`? A conversation about a mouse and a dictionary gives us a way to ask that question more precisely.
+
+## Matthew Podwysocki on early Rx.NET and RxJS
+
+In a 2010 podcast about Rx, one of the hosts imagines a bucket filling with mouse movements. When the drag ends, does the program hand you the bucket? Picture drawing a line that way. **When would the first stroke appear?**
+
+At the start of [.NET Rocks! episode 558, *Matthew Podwysocki Codes the Reactive Framework*](https://www.dotnetrocks.com/details/558), the speakers settle on a name. The research project they knew as the *Reactive Framework* had become *Reactive Extensions*. Podwysocki recalls that the JavaScript version had just been released at MIX.
+
+Another early name, *LINQ to Events*, helps explain the bucket. A programmer could describe which movements belonged to a drag before any of them happened. Each matching movement could reach the drawing surface as it happened. The word *collection* gave us a way to query the movements. It left us free to decide whether to store any of them.
+
+### What did the two platforms have in common?
+
+Podwysocki describes the choices facing .NET programmers. They had ordinary events, paired Begin/End methods, operations with completion events and Tasks. How could a programmer start with one of these, continue with another and still know how to stop if something went wrong? In JavaScript, jQuery, Dojo, Ext JS and YUI each offered their own way to listen for events. Podwysocki worked on bindings that let developers keep their chosen library and bring its events into the same query.
+
+The common interface gave both platforms the same starting point. Represent each source as an Observable, compose those Observables into a query, and use the query to decide when to listen and when to stop.
+
+Consider three possible outcomes of asking an iterator to advance. It can make a value available, report that the sequence has ended, or throw. In Rx.NET the producer delivers those outcomes through `OnNext`, `OnCompleted` and `OnError`. The consumer can still leave early. `Subscribe` returns a handle whose `Dispose` method releases the connection. In [today’s RxJS](03-rx-net.md#one-connection-several-possible-endings) we call `unsubscribe()` on the returned Subscription.
+
+This also changed how teams could test event-driven code. Podwysocki recalls the Silverlight Toolkit as the first product to ship Rx and describes its use in testing the toolkit. Once a query accepts an event source as a value, a test can supply a precisely timed sequence in place of a person moving a mouse. The query stays the same.
+
+**Historical sources** · [Episode listing, 13 May 2010](https://podcastrepublic.net/podcast/130068596#:~:text=Matthew%20Podwysocki%20Codes%20the%20Reactive%20Framework) · [Introducing the Reactive Framework, 14 October 2009](https://weblogs.asp.net/podwysocki/introducing-the-reactive-framework-part-i/) · [Podwysocki’s interview list and bindings, 21 May 2010](https://weblogs.asp.net/podwysocki/talking-reactive-extensions/) · [A JavaScript event adapter, 5 June 2010](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-mootools-integration/)
+
+### Mouse Drag
+
+**While the button is down, deliver each move. On release, stop delivering moves until the next press.** In his [2009 C# example](https://weblogs.asp.net/podwysocki/introducing-the-reactive-framework-part-i/), Podwysocki first shared a Boolean between three event handlers. His LINQ version expressed the same everyday gesture by listening for moves *until* a release. Where did the Boolean go?
+
+Try the following sequence. The letters stand for positions. Decide which ones a pencil should draw before reading the last column.
+
+| Time in ms | Mouse or consumer action | What the pencil receives |
+| --- | --- | --- |
+| 5 | Move to A before pressing. | Nothing |
+| 10, 15, 20 | Press, move to B, move to C. | B at 15, C at 20 |
+| 25, 30 | Release, then move to D. | Nothing |
+| 35, 40 | Press again and move to E. | E at 40 |
+| 45, 50 | Close the subscription, then move to F. | Nothing |
+
+The active connection to the moves now carries the state that the Boolean represented. A press opens a **Branch**. The moves are its data. The release is a control signal that makes `takeUntil` complete that Branch. The workflow keeps listening for the next press. Closing the consumer’s subscription at 45 ms releases both the active Branch and the listener for future presses. The consumer receives no completion notification for that cancellation.
+
+Here and in Dictionary Suggest, the timings and RxJS 7.8.2 code are our teaching examples. Each example has one subscriber. The inputs are live, and each new subscription would run the operators independently. For a second press before release, we choose to replace the current Branch. That extra decision explains `switchMap`.
+
+```typescript
+const drag$ = mouseDown$.pipe(
+  switchMap(() =>
+    mouseMove$.pipe(
+      takeUntil(mouseUp$)
+    )
+  )
+)
+```
+
+**Try moving one line.** Put `takeUntil(mouseUp$)` after `switchMap`. The first release now completes the whole workflow. B and C still arrive. E disappears. The position of *until* tells us which lifetime it controls.
+
+### Dictionary Suggest
+
+Podwysocki’s second example returns us to the station finder. Someone types a fourth letter while the dictionary is still looking up the first three. The older answer could overwrite a better one. **How often should a lookup start? Which answer may still appear?**
+
+The interview mentions 250 ms and uses the word *throttle*. For this experiment we choose 250 ms of quiet after a distinct, valid edit. We trim the text, convert it to lowercase and ignore empty strings. A repeated normalized term leaves the timer alone. [Chapter 3](03-rx-net.md#what-did-throttle-mean) compares two timing rules.
+
+| Time | What happens |
+| --- | --- |
+| 0 ms | The text is `mat`. The quiet period begins. |
+| 250 ms | Start the lookup for `mat`. Its reply is due at 750 ms. |
+| 300 ms | The reader adds `h`. The box says `math`. |
+| 550 ms | Admit `math`. Close the `mat` subscription and start the new lookup. |
+| 600 ms | Show the suggestions for `math`. The old reply can no longer reach the display. |
+
+```typescript
+const suggestions$ = input$.pipe(
+  map(normalize),
+  filter(isValid),
+  distinctUntilChanged(),
+  debounceTime(250),
+  switchMap(lookup)
+)
+```
+
+**Change just one time.** Let the answer for `mat` arrive at 400 ms. It appears, even though the reader has already typed `math`. At 400 ms, `switchMap` has only seen `mat`. The answer for `math` replaces it at 600 ms. The word *latest* means the latest query to reach that operator. An edit rejected by `filter` cannot cancel a lookup either.
+
+The demo uses a virtual clock and a separate timer per lookup. Unsubscribing stops that timer. A real request stops only if its source implements cancellation. In [Chapter 4](04-first-principles.md#give-each-edit-its-own-waiting-time) we will give each edit the power to invalidate the previous lookup immediately.
+
+**Run both examples** · After `npm ci`, run `npm run demo:podcast` and `npm test`. Compare the [workflows](../src/podcast.ts), [virtual clock](../src/podcast-demo.ts) and [tests](../test/podcast.test.mjs). The lookup emits the query it answered so you can identify each reply without a dictionary service.
+
+### What the two examples teach us
+
+On the show, a host notices how closely the query follows the spoken requirement. Try reading the two examples aloud. In the first, *until release* ends one drag. In the second, *when the next lookup starts* ends the previous lookup. Try replacing *when the next lookup starts* with *when the reader types*. The reply at 400 ms tells you which promise the program keeps.
+
+This is the starting point for our [Reactive Intention Model](https://github.com/hansschenker/rxjs-rim) and [Reactive Intention Language](https://github.com/hansschenker/rxjs-ril). Describe the promise in the reader’s words, then choose events that could prove the implementation wrong.
+
+These six [Essential Statements](https://github.com/hansschenker/rxjs-cse-glossary/blob/main/ESSENTIAL-STATEMENTS.md#lessons-from-matthew-podwysocki-on-early-rx) are our interpretation of the interview.
+
+1. The Observable unifies the representation of event-based and asynchronous computations.
+2. Making event sources first-class citizens makes reactive computation composable.
+3. The lifetime of a computation can itself be specified by another computation.
+4. A common representation makes sources interchangeable and reactive workflows independently testable.
+5. The purpose of a reactive abstraction is to preserve the intention of the programmer.
+6. LINQ made collections queryable. Rx made events and asynchronous operations queryable over time.
+
+*Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
 
 ## A search box survives a rewrite
 

@@ -48,6 +48,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [From the Task Parallel Library to RxJS](chapters/01-history-and-evolution.md#from-the-task-parallel-library-to-rxjs) follows three flight lookups through four coordination policies. Run `npm run demo:coordination` to compare their start and reply times. Then watch seven users in two batches. When may the sixth request start? The [workflows](src/coordination.ts) and [tests](test/coordination.test.mjs) use the same RxJS version as the station finder.
 
+### Mouse Drag and Dictionary Suggest in Chapter 1
+
+[Matthew Podwysocki on early Rx.NET and RxJS](chapters/01-history-and-evolution.md#matthew-podwysocki-on-early-rxnet-and-rxjs) revisits .NET Rocks! episode 558. Run `npm run demo:podcast` to see why the pencil draws B, C and E. Then watch what happens when the dictionary answers a little sooner. The [two workflows](src/podcast.ts) and [tests](test/podcast.test.mjs) run on a virtual clock without a mouse or a network connection.
+
 ### A second experiment in Chapter 3
 
 [One unifying interface for event sources](chapters/03-rx-net.md#one-unifying-interface-for-event-sources) compares Rx.NET and RxJS. Try `npm run demo:sources` after installing the dependencies. A button, a speech callback and a ticket reader’s Promise compete to supply the first nonblank station. The [source adapters](src/station-sources.ts) are separate from the rule that chooses the station. The [tests](test/station-sources.test.mjs) cover independent subscriptions, cleanup, errors and late replies.
