@@ -15,7 +15,7 @@ One example carries the opening part. A traveller typing Bern sometimes gets Ber
 | [1 · History and evolution](chapters/01-history-and-evolution.md) | How can two successful requests produce the wrong screen? | A request log and a historical search example |
 | [2 · The influence of LINQ](chapters/02-linq.md) | What does a limit count? | Reverse two operations and inspect which inputs were read. |
 | [3 · The influence of Rx.NET](chapters/03-rx-net.md) | How can very different event sources be composed? | Choose one station from three sources, then compare two timing rules on four edits. |
-| [4 · From first principles](chapters/04-first-principles.md) | Which event makes a result stale? | Record the lifetime of every lookup. |
+| [4 · From first principles](chapters/04-first-principles.md) | Which event makes a result stale? Who keeps a request alive? | Record the lifetime of each lookup, then [count page requests across two displays](chapters/04-first-principles.md#a-two-level-teaching-model). |
 
 ## Part II · From familiar JavaScript to reactive computation
 

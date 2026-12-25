@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json",
-    "test": "npm run build && node --test test/coordination.test.mjs test/podcast.test.mjs test/station-search.test.mjs test/station-sources.test.mjs",
+    "test": "npm run build && node --test test/coordination.test.mjs test/pagination.test.mjs test/podcast.test.mjs test/station-search.test.mjs test/station-sources.test.mjs",
     "demo": "npm run build && node dist/demo.js",
     "demo:coordination": "npm run build && node dist/coordination-demo.js",
+    "demo:pagination": "npm run build && node dist/pagination-demo.js",
     "demo:podcast": "npm run build && node dist/podcast-demo.js",
     "demo:sources": "npm run build && node dist/sources-demo.js"
   },

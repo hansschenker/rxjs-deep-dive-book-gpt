@@ -132,6 +132,113 @@ The word *latest* sounded precise at the beginning. We can now improve it. A new
 
 **Explore** · [Station search source](../src/station-search.ts) · [Independent expectations](../test/station-search.test.mjs) · [Five dimensions](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-15.md)
 
+## A two-level teaching model
+
+A traveller sees five matches in the station list. A small badge beside the list also says **5**. The station finder received the matches in three pages. How many page requests did it make?
+
+Try drawing the search twice. In the first drawing, follow a single result and predict what happens next. In the second, add every input and every display. Which connections can start work, keep it alive or bring it to an end?
+
+### Level 1 — Computational movement
+
+**Line · Branch · Loop**
+
+Cover the list and watch just the badge. Start a fresh clock when the search supplies its first address, `/first`. Each request takes 10 ms, returns one page and completes. A to E stand for five station matches.
+
+| Request | Reply time | Matches on this page | Next address |
+| --- | --- | --- | --- |
+| `/first` | 10 ms | A, B | `/middle` |
+| `/middle` | 20 ms | C, D | `/last` |
+| `/last` | 30 ms | E | `null` |
+
+**Line.** Hand the badge the list `[A, B]`. It displays **2**. Computing the length moves the result along the Line. It opens no request.
+
+**Branch.** Hand the search an address instead. Connecting to the request opens a Branch. Ten milliseconds later it delivers a page and closes.
+
+**Loop.** Read the first page again. Its matches go into the list. Its next address tells us which request to make. Apply the same rule to each page that arrives.
+
+**Pause at 20 ms.** What number can you write on the badge? What address can you write on the next request?
+
+The badge shows **4**. The request for `/last` has started. At 30 ms, E brings the count to **5**. We keep E even though the page has no successor. An empty page with a next address gives us the opposite case. The count stays the same and the search continues.
+
+A running total would be enough for the badge alone. The traveller also needs the full list, so we keep all the matches. The next request depends on just one link. In RxJS, `expand` follows the links and `scan` remembers the matches.
+
+### Level 2 — Computational topology
+
+**Line · Branch · Loop · Split · Join**
+
+Uncover the list and add a Refresh button. Keep the first drawing. Mark where paths meet and where they separate. That arrangement of connections is the *topology* of this workflow.
+
+```mermaid
+flowchart TD
+  S[Search] --> J[Join]
+  R[Refresh] --> J
+  J -->|first address| B[Latest search Branch]
+  B --> P[Request a page]
+  P -->|Loop via next address| P
+  P -->|matches| A[Accumulate matches]
+  A --> D[Split the shared snapshot]
+  D --> L[List]
+  D -->|Line| C[Count matches]
+  C --> V[Badge]
+```
+
+**Join.** Either input can supply a first address. `merge` lets a search start without waiting for a refresh. A refresh and a page link both supply addresses. The refresh starts a new search. The page link continues the current one.
+
+**Split.** The list takes the accumulated matches. The badge takes their length. Both can use one snapshot. A Branch starts work. At this Split, a second display can join work already under way.
+
+Here is the part of [`createResults`](../src/pagination.ts) that makes those decisions visible. `loadPage` describes an on-demand request. `appendItems` adds the page’s matches to a fresh copy of the list. `countItems` reads its length.
+
+```typescript
+const loadNextPage = (page: Page) =>
+  page.next === null ? EMPTY : loadPage(page.next)
+
+const items$ = merge(searches$, refreshes$).pipe(
+  switchMap(firstUrl => loadPage(firstUrl).pipe(
+    expand(loadNextPage, 1),
+    scan(appendItems, initialItems)
+  )),
+  shareReplay({ bufferSize: 1, refCount: true })
+)
+
+const count$ = items$.pipe(
+  map(countItems)
+)
+```
+
+`expand` passes each page forward and applies `loadNextPage` to it. The **1** allows one projected request at a time. `EMPTY` contributes no successor. If the inputs stay open, the Join can still receive a new search after the last page.
+
+**Refresh at 15 ms.** Suppose Refresh supplies `/other` while `/middle` is pending. The Join admits the address. `switchMap` closes the old search Branch, including its pending request. The old search never asks for `/last`. Because `scan` lives inside the Branch, the new list at 25 ms is **[X]**. Until that reply arrives, the replay buffer still holds **[A, B]**. What would the list contain at 25 ms if we moved `scan` outside the Branch?
+
+### Three requests or six?
+
+Run `npm run demo:pagination` after `npm ci`. For the first two runs, leave Refresh alone and connect both displays at 0 ms. Each time the list grows from A and B to all five matches. Each time the badge shows **2, 4, 5** at **10, 20, 30 ms**. Now count the lines labelled `request`.
+
+| How the views connect | Requests | What is shared? |
+| --- | ---: | --- |
+| Both use one call to `createResults` | 3 | One search and its accumulated list |
+| Each uses its own call to `createResults` | 6 | Each view runs its own search |
+
+Both versions contain `shareReplay`. It matters **which instance** the views connect to. Constructing the workflow starts no requests. The first subscription activates it.
+
+**Move just the badge to 12 ms.** In the shared version, the list has already received A and B. The replay buffer holds that snapshot. When does the badge first show 2?
+
+| Badge connection | Shows 2 | Shows 4 | Shows 5 |
+| --- | ---: | ---: | ---: |
+| Same workflow as the list | **12 ms** | 20 ms | 30 ms |
+| Separate workflow | **22 ms** | 32 ms | 42 ms |
+
+The separate badge waits 10 ms for its own first page. This works because `of('/first')` supplies the address to each new subscriber. A live search event at 0 ms could pass before the separate badge connects.
+
+**Close the list at 15 ms.** If the list was the only observer, `refCount: true` releases the active connection and cancels page two. If the badge joined the same workflow at 12 ms, it keeps the request alive and reaches **5**. A network adapter must support cancellation for the underlying transfer to stop.
+
+> **Follow one result to understand movement. Follow the connections to understand who shares the work.**
+
+Run `npm test` to check the predictions. The [pagination tests](../test/pagination.test.mjs) record when each page request opens and closes as well as what each display receives. For the refresh exercise, moving `scan` outside `switchMap` would keep the first two matches and produce **[A, B, X]**.
+
+**Explore** · [Virtual-time experiment](../src/pagination-demo.ts) · [CF-24 teaching model](https://github.com/hansschenker/rxjs-cf/blob/78b42f84a204729dd78b58f6717a8300a3774c11/docs/CF-24.md#two-level-teaching-model) · [RxJS 7.8.2 expansion](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/expand.ts) · [Sharing and replay](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/shareReplay.ts)
+
+*Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
+
 ---
 
 [Run the experiments](../README.md#run-the-station-search) · [What comes next](../journey.md)

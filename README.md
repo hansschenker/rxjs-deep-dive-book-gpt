@@ -26,7 +26,7 @@ We wrote this book for developers who want to make decisions about reactive prog
 | [1. RxJS history and evolution](chapters/01-history-and-evolution.md) | Why an early Microsoft search example still matters to JavaScript developers |
 | [2. How LINQ influenced RxJS](chapters/02-linq.md) | How the order of two familiar operations changes both the answer and the work |
 | [3. How Rx.NET influenced RxJS](chapters/03-rx-net.md) | How a common interface makes event sources, callbacks and asynchronous results composable |
-| [4. RxJS from first principles](chapters/04-first-principles.md) | How to choose a cancellation boundary and demonstrate it with a counterexample |
+| [4. RxJS from first principles](chapters/04-first-principles.md) | When to cancel a lookup and how to tell whether two displays share the work |
 
 [See the two search timelines side by side](figures/when-ber-closes.svg). The [proposed remaining chapters](journey.md) follow our RxJS Endeavour from functions and state through operator choice, verification, construction, debugging and application design. Each chapter introduces one problem. The research links are optional.
 
@@ -55,6 +55,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 ### A second experiment in Chapter 3
 
 [One unifying interface for event sources](chapters/03-rx-net.md#one-unifying-interface-for-event-sources) compares Rx.NET and RxJS. Try `npm run demo:sources` after installing the dependencies. A button, a speech callback and a ticket reader’s Promise compete to supply the first nonblank station. The [source adapters](src/station-sources.ts) are separate from the rule that chooses the station. The [tests](test/station-sources.test.mjs) cover independent subscriptions, cleanup, errors and late replies.
+
+### Two levels of reactive computation in Chapter 4
+
+[Follow one result, then follow the connections](chapters/04-first-principles.md#a-two-level-teaching-model). The list and the badge agree on five matches. Did the station finder request three pages or six? Run `npm run demo:pagination` to compare the two arrangements. Then move the badge to 12 ms, close the list at 15 ms or refresh during page two. The [workflow](src/pagination.ts), [virtual clock](src/pagination-demo.ts) and [tests](test/pagination.test.mjs) run locally.
 
 ## How the book and course fit together
 
