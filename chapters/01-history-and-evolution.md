@@ -48,6 +48,92 @@ An insight can precede an implementation. A preview can precede a stable release
 
 **Historical sources** · [Meijer’s foreword, pp. xiii–xiv](https://api.pageplace.de/preview/DT0400.9781491931622_A28389484/preview-9781491931622_A28389484.pdf#page=15) · [C# history](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history#c-version-30) · [DevLabs announcement](https://devblogs.microsoft.com/dotnet/reactive-extensions-and-parallel-extensions/) · [Podwysocki’s 24 articles from 2010](#historical-references)
 
+## From the Task Parallel Library to RxJS
+
+Our traveller is meeting friends arriving on three flights. The status of flight B arrives first. Should the display show each reply as it arrives, wait for a complete list, or keep only the first reply? What if we can afford only one request at a time?
+
+### Where the two Microsoft projects met
+
+On 19 November 2009, Stephen Toub described how the .NET Framework 3.5 release of Rx.NET depended on a version of Parallel Extensions that Microsoft shipped with it. Toub and Wes Dyer of the Rx team discussed the integration in *Rx and Px – Working Together*. The Task Parallel Library (TPL) was part of Parallel Extensions.
+
+Erik Meijer recalls that the Rx team drew on Java’s executors and added virtual time and cooperative rescheduling. In Rx.NET a scheduler can arrange **when and where** work runs. One implementation, `TaskPoolScheduler`, uses the TPL. An operator decides **which replies** reach the display. Several requests can be in progress together even when one JavaScript thread handles every reply.
+
+On 4 April 2010, Toub showed how to observe a `Task<T>` with `ToObservable()`. A successful task supplies one value followed by completion. An Observable can also deliver many values. On 23 April, Matthew Podwysocki used `ForkJoin` in JavaScript to collect flight statuses in the order requested. The last flight on the list could answer first and still appear last.
+
+**Sources** · [Toub on Rx and Parallel Extensions](https://devblogs.microsoft.com/dotnet/reactive-extensions-and-parallel-extensions/) · [Meijer’s foreword](https://api.pageplace.de/preview/DT0400.9781491931622_A28389484/preview-9781491931622_A28389484.pdf#page=15) · [Rx.NET scheduling](https://introtorx.com/chapters/scheduling-and-threading) · [Toub on Task.ToObservable](https://devblogs.microsoft.com/dotnet/parallelextensionsextras-tour-2-tasktresult-toobservable/) · [Podwysocki’s flights](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-going-parallel-with-forkjoin/)
+
+### Four ways to coordinate three replies
+
+Here is how we could express those choices today. Each lookup returns one value and completes immediately. We call the sequence for one lookup a **Branch**.
+
+| What we want | .NET task pattern | Rx.NET | RxJS 7.8.2 |
+| --- | --- | --- | --- |
+| One list in request order | `Task.WhenAll` | `ObservableEx.ForkJoin` | `forkJoin` |
+| The first response | `Task.WhenAny` | `Observable.Amb` | `race` |
+| Every reply as it arrives | Repeat `WhenAny` and remove each finished task | `Observable.Merge` | `mergeAll` |
+| One lookup at a time | Start and await each task in turn | `Observable.Concat` | `concatAll` |
+
+`Task.WhenAll` waits for the tasks it receives. They may already be running. Rx.NET marks `ObservableEx.ForkJoin` as experimental. In RxJS we pass the Branches directly to `forkJoin` or `race`. We give `mergeAll` and `concatAll` a sequence of Branches.
+
+**Compare the APIs** · [Task.WhenAll](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall) · [Task.WhenAny](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenany) · [Rx.NET ForkJoin](https://github.com/dotnet/reactive/blob/rxnet-v7.0.0/Rx.NET/Source/src/System.Reactive/Linq/ObservableEx.cs#L119-L188) · [Rx.NET Amb, Merge and Concat](https://github.com/dotnet/reactive/blob/rxnet-v7.0.0/Rx.NET/Source/src/System.Reactive/Linq/Observable.Multiple.cs) · [Dmytro Misik’s WhenAny loop](https://medium.com/@dmytro.misik/task-whenany-in-net-bb15b6d2f85f)
+
+### When does the second lookup start?
+
+A takes 300 ms, B takes 100 ms and C takes 200 ms. Each starts when we subscribe to it. We supply A, B and C in that order at time zero. Each row gets its own clock and its own requests. **Can B finish before A if we wait for all three?**
+
+| RxJS | When requests start | What reaches the display | Completion |
+| --- | --- | --- | --- |
+| `forkJoin` | All at 0 ms | `[A, B, C]` at 300 ms | 300 ms |
+| `race` | All at 0 ms | B at 100 ms | 100 ms |
+| `mergeAll` | All at 0 ms | B at 100, C at 200, A at 300 ms | 300 ms |
+| `concatAll` | A at 0, B at 300, C at 400 ms | A at 300, B at 400, C at 600 ms | 600 ms |
+
+With `forkJoin`, as with `Task.WhenAll` on three tasks started together, B finishes first. Its answer waits in the second position until A completes. With `concatAll`, B spends the first 300 ms waiting to **start**. Both displays preserve request order for different reasons.
+
+**Try changing one event.** A still replies at 300 ms but completes at 350 ms. Now `forkJoin` emits its array at 350 ms. With `concatAll`, A still appears at 300 ms. B starts at 350 ms, so it appears at 450 ms and C at 650 ms.
+
+> A completion signal can either authorize the activation of the next Branch or authorize the emission of a combined result.
+
+#### Where the comparisons end
+
+- **Joining.** `Task.WhenAll` waits for every supplied task to finish, even after one faults. RxJS 7.8.2 `forkJoin` reports an error immediately and unsubscribes from the other Branches. On success it uses each Branch’s last value. If a Branch completes without a value, the join completes without a list.
+- **Racing.** `Task.WhenAny` returns a task whose result is the first finished task, even if that task failed or was cancelled. The others keep running. RxJS `race` follows the first Branch to send a notification, which can also be an error or completion. It closes the other subscriptions. Stopping the underlying work depends on the source’s cleanup. If B sends three updates after winning, the display gets all three.
+
+**RxJS 7.8.2** · [forkJoin](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/forkJoin.ts) · [race](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/race.ts) · [mergeAll](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeAll.ts) · [concatAll](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatAll.ts)
+
+### When may the sixth request start?
+
+In his 2022 article on [Task.WhenAll](https://medium.com/@dmytro.misik/task-whenall-in-net-7ac4fa017f43), Dmytro Misik looks up a list of friends for each user. His final example divides the users into batches of five. The requests within a batch may overlap. Every request in that batch must finish successfully before the next batch starts.
+
+Suppose four of the first five lookups have finished by 200 ms. The slowest reply arrives at 300 ms. Could we start user 6 at 200 ms? A limit of five active requests would allow it as soon as the first slot opened. With separate batches, user 6 must wait. Once started, requests 6 and 7 take 80 ms and 40 ms respectively.
+
+`bufferCount(5)` groups the users and releases the final short batch when the input completes. For each group, `map` builds a `forkJoin` that will deliver one array. `concatAll` subscribes to those groups in order.
+
+```typescript
+import { bufferCount, concatAll, forkJoin, from, map } from 'rxjs'
+
+const usersWithFriends$ = from(users).pipe(
+  bufferCount(5),
+  map(batch => forkJoin(batch.map(loadUserWithFriends))),
+  concatAll()
+)
+```
+
+The function `loadUserWithFriends` returns an on-demand Observable. Calling it describes a request. Subscribing starts the work. This matters because `map` can prepare the second batch while the first is still active. If we started every request while building the batches, `concatAll` could only queue our observation of work already under way.
+
+| Time | What the example does | Emitted IDs |
+| --- | --- | --- |
+| 0 ms | Start requests 1–5. | — |
+| 200 ms | Only request 1 is still active. Requests 6 and 7 wait. | — |
+| 300 ms | Request 1 completes. Emit the first batch, then start 6 and 7. | `[1, 2, 3, 4, 5]` |
+| 380 ms | Request 6 completes after 7. Emit the last batch and complete. | `[6, 7]` |
+
+No requests are shared. Each subscription starts a fresh run. Unsubscribe at 250 ms and the timer for user 1 stops. The second batch never starts. An unhandled error also stops the queue, but the reader receives an error.
+
+**Run the experiment** · After `npm ci`, run `npm run demo:coordination` and `npm test`. Compare the [workflows](../src/coordination.ts), [virtual clock](../src/coordination-demo.ts) and [checks](../test/coordination.test.mjs). The demonstration uses local timers and prints just the IDs from each batch.
+
+Our traveller needed every flight status. Back at the station finder, what should happen to the reply for `Ber` once the traveller has asked for `Bern`?
+
 ## A search box survives a rewrite
 
 An early Microsoft JavaScript lab asked students to search Wikipedia while someone typed. The authors showed how a slow, earlier request could overwrite the results of a later one. They also described a design debate. Should starting a new request automatically disconnect the previous one?

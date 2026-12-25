@@ -44,6 +44,10 @@ The demonstration runs locally with a virtual clock. No station service or API k
 
 Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) and [the tests](test/station-search.test.mjs) side by side. Try changing the duration of the Ber lookup in the demonstration. Keep the expectations in the tests independent of the program you are testing.
 
+### Three replies and two batches in Chapter 1
+
+[From the Task Parallel Library to RxJS](chapters/01-history-and-evolution.md#from-the-task-parallel-library-to-rxjs) follows three flight lookups through four coordination policies. Run `npm run demo:coordination` to compare their start and reply times. Then watch seven users in two batches. When may the sixth request start? The [workflows](src/coordination.ts) and [tests](test/coordination.test.mjs) use the same RxJS version as the station finder.
+
 ### A second experiment in Chapter 3
 
 [One unifying interface for event sources](chapters/03-rx-net.md#one-unifying-interface-for-event-sources) compares Rx.NET and RxJS. Try `npm run demo:sources` after installing the dependencies. A button, a speech callback and a ticket reader’s Promise compete to supply the first nonblank station. The [source adapters](src/station-sources.ts) are separate from the rule that chooses the station. The [tests](test/station-sources.test.mjs) cover independent subscriptions, cleanup, errors and late replies.
