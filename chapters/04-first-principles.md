@@ -324,6 +324,21 @@ Try changing just the **2** in `mergeMap(lookup, 2)` to **1**. The name stays th
 
 Our [Operator Redesign example](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-07-RESPONSIBILITY-AREAS.md#five-levels-three-practical-examples) puts the family first. Write `flattenD('merge', lookup, 2)` there and [the implementation](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/src/families/coordination.ts) calls `mergeMap(lookup, 2)` in RxJS 7.8.2.
 
+**Which word belongs first?** For the [Flatten family](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-04-FUNDAMENTAL-FAMILIES.md#2-design--candidate-family-map), try putting the family first and changing one word at a time. Only the first column gives the names to import from RxJS. The last column shows our teaching proposals.
+
+| Original operator name | Family | Policy | Parameterization | Suggested name |
+| --- | --- | --- | --- | --- |
+| `mergeMap` | Flatten | Allow overlap | `lookup`, optional limit | `flattenMergeMap` |
+| `concatMap` | Flatten | Queue | `lookup` | `flattenConcatMap` |
+| `switchMap` | Flatten | Keep only the latest | `lookup` | `flattenSwitchMap` |
+| `exhaustMap` | Flatten | Ignore while busy | `lookup` | `flattenExhaustMap` |
+
+Read down the last column. The middle word predicts what happens when **Bern** arrives while **Ber** is active. The final word tells us to supply a function that describes a Branch. If the inputs are already Branches, we can drop that word. The proposed `flattenMerge(2)` reads as RxJS `mergeAll(2)`.
+
+**How much can one word say?** In [`bufferCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/bufferCount.ts), *Count* tells us to measure a Batch in values. Feed it 1, 2, 3, 4, 5 and complete. With `bufferCount(3)` we get `[1, 2, 3]` and `[4, 5]`. With `bufferCount(3, 2)` we get `[1, 2, 3]`, `[3, 4, 5]` and `[5]`. Why does 3 appear twice? The second argument starts a new Batch every two values.
+
+> **A name can tell us what to vary. The arguments tell us what we chose.**
+
 **Where does the queue sit?** Allow just one active lookup. Put a log inside `lookup` and another where the search starts on subscription. Predict the two times for B.
 
 | Workflow | Calls `lookup('Bern')` | Starts B | Receives Bern |
