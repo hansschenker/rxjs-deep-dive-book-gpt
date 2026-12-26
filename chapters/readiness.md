@@ -99,6 +99,22 @@ In the first row each display runs its own printing workflow. In the second they
 
 The two models offer several distribution choices. For example, `js-csp` has an explicit [multicast operation](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/advanced.md#L261-L277). In RxJS a single `mergeMap(print, 2)` workflow can start one Branch per ticket with up to two active prints. Extra tickets can still queue. That limit supplies neither named workers nor a readiness signal to the producer.
 
+### One print, two communication channels
+
+Both displays connect to `shareReceipts`. A arrives at 10 ms. At 100 ms the desk disconnects. Does the hall still receive A at 1,010 ms?
+
+**Yes.** One print is running. Each display has its own connection to the result. We can picture each connection as a *communication channel*. The Observable describes how to open it. Subscribing connects the observer. The returned Subscription lets the consumer close that connection.
+
+| Time | Desk | Hall |
+| --- | --- | --- |
+| 0 ms | Connects | Connects |
+| 100 ms | Unsubscribes silently | Stays connected |
+| 1,010 ms | Receives nothing | Receives `next('A')`, then `complete()` |
+
+One channel can carry three kinds of notification. It can deliver zero or more values through `next`. If `error` or `complete` arrives, it is the last notification on that connection. The desk closes its connection early. Calling `unsubscribe()` delivers neither `complete` nor `error` to its observer.
+
+The [RxJS 7.8.2 description of `catchError`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/catchError.ts#L14-L25) also uses “error channel” to single out one kind of notification. All three follow [one protocol](https://github.com/hansschenker/rxjs-cf/blob/bdac564c3356bd0aeef59228be26dce0e2092fc3/docs/CF-16.md#the-communication-protocol) and share one lifetime per subscription. Unlike the unbuffered handoff above, a delivery of `next` needs no matching `take`. The hall connects once and can receive every subsequent receipt while connected.
+
 ## What does a small API buy us?
 
 Watch Chianese [build a join](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1481s) before he [compares API sizes](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1610s). A small set of primitives lets him express a new coordination rule. When we already know the rule, a familiar name can spare the reader the work of reconstructing it.
