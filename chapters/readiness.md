@@ -32,6 +32,22 @@ A successful handoff tells the producer that someone took A. For evidence that A
 
 The details matter. A [fixed buffer](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L77-L108) lets the producer advance while space remains. Dropping and sliding buffers choose which values to lose. An adapter that starts an independent send on every mouse move can accumulate pending sends. The person moving the mouse never waits for a channel.
 
+## Can the channel slow down a click?
+
+Open Chianese’s [CSP for events](https://codepen.io/XVincentX/pen/beJQRa?editors=1010#0). Click each button three times, dismissing each alert as you go. Predict the counts before you try it.
+
+| What survives between clicks? | Results from three clicks |
+| --- | ---: |
+| One Promise with one reaction | 1 |
+| A listener that creates a fresh Promise on every click | 3 |
+| A channel and a consumer that keeps taking | 3 |
+
+Add a fourth button as our RxJS experiment. Connect once to `fromEvent(button, 'click')` and keep the subscription open for three clicks. You get three values. Unsubscribe and the fourth click produces no value for that observer.
+
+Look closely at the third button. The listener calls [`putAsync`](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L20-L38) and returns. If the consumer is busy, the send can remain pending while the listener handles another click. The printer’s producer suspends at [`yield put`](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L164-L174). It must finish that handoff before it can offer the next ticket.
+
+**To find where backpressure acts, ask who has to wait before sending again.**
+
 ## Two RxJS workflows with identical receipts
 
 Our printer is a teaching example. An on-demand reader supplies one ticket immediately and completes. Each print is a Branch that sends a receipt and completes one second after it starts. We can choose when to ask for another ticket.
@@ -88,6 +104,8 @@ The two models offer several distribution choices. For example, `js-csp` has an 
 Watch Chianese [build a join](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1481s) before he [compares API sizes](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1610s). A small set of primitives lets him express a new coordination rule. When we already know the rule, a familiar name can spare the reader the work of reconstructing it.
 
 For example, take three finite lookups, each delivering one result. To obtain all three results in input order after they finish, [Chapter 1 uses `forkJoin`](01-history-and-evolution.md#when-does-the-second-lookup-start). To compare any hand-built join with it, try an empty lookup, a failure and a lookup that never completes. A successful run alone leaves those policies open.
+
+Try one more test with [Chianese’s published follow-up](https://github.com/XVincentX/vncz/blob/c05cb74a57c25fce471b42433f7fa11a37221c2a/_posts/2016-09-25-csp-async.markdown). Start A, B and C together. Let their single results reach the channel in the order B, C, A. His collector appends each result as it arrives, giving `[B, C, A]`. The corresponding `forkJoin([a$, b$, c$])` gives `[A, B, C]`. To preserve input order in the channel version, send each result with its input index and write to that position. The tasks can still finish in any order.
 
 Before choosing a tool, ask two questions. **Who decides when another ticket may enter? Who should receive it?** Then test a third. **When the last display closes, what should still be running?**
 
