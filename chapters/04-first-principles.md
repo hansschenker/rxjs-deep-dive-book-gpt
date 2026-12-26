@@ -308,6 +308,22 @@ Subscribe to each version in a separate run. What would you receive if you subsc
 
 > **Map creates the Branches. All flattens the Branches. The strategy determines how the Branches coexist.**
 
+**What can we predict from the name alone?** Our naming scheme follows a simple rule.
+
+> **Behavior = Family + Policy + Parameterization**
+
+In the teaching name `mergeMapAll`, the first word tells us the policy. The rest describes the job. The arguments tell us which search to run and how many may run at once.
+
+| Part | Question | Our station search |
+| --- | --- | --- |
+| Family | What job needs doing? | **Flatten.** Map each admitted query to a Branch and deliver the replies in one sequence. |
+| Policy | What if another query arrives? | **Merge.** Allow the new Branch to run alongside the first when there is room. |
+| Parameterization | Which Branch and how much room? | **`lookup, 2`** gives us the search function and a limit of two active Branches. |
+
+Try changing just the **2** in `mergeMap(lookup, 2)` to **1**. The name stays the same. Can Bern still arrive before Berlin? Now B must wait for A to finish.
+
+Our [Operator Redesign example](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-07-RESPONSIBILITY-AREAS.md#five-levels-three-practical-examples) puts the family first. Write `flattenD('merge', lookup, 2)` there and [the implementation](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/src/families/coordination.ts) calls `mergeMap(lookup, 2)` in RxJS 7.8.2.
+
 **Where does the queue sit?** Allow just one active lookup. Put a log inside `lookup` and another where the search starts on subscription. Predict the two times for B.
 
 | Workflow | Calls `lookup('Bern')` | Starts B | Receives Bern |
