@@ -1,0 +1,98 @@
+# Who decides when the next ticket can be read?
+
+[Book](../README.md) · [When another job arrives](../journey.md#12--when-another-job-arrives) · [TypeScript](../src/readiness.ts) · [Tests](../test/readiness.test.mjs)
+
+*Companion to Chapter 12 · RxJS 7.8.2 · Hans Schenker and ChatGPT (OpenAI), AI co-author*
+
+A station printer takes one second per ticket. Three tickets are available. A comes out at one second, B at two seconds and C at three seconds.
+
+At half a second, **where is C?**
+
+You know the order. You know every finishing time. You still cannot answer the question. C might be waiting in the printer’s software. The station might still have it. That difference matters if we disconnect the printer.
+
+## The question behind the talk
+
+In [*Taming the Asynchronous Beast with CSP Channels in JavaScript*](https://www.youtube.com/watch?v=r7yWWxdP_nc), Vincenzo Chianese asks [what makes two requests difficult](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=399s). Starting them is easy. Deciding what to do when the replies arrive takes thought. You already met this problem when [Berlin appeared after Bern](01-history-and-evolution.md).
+
+At [11:10](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=670s) a click settles a Promise. A second click cannot settle it again. At [12:55](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=775s) Chianese puts events, data and a single value on common ground. One result can be a sequence of length one. He names both RxJS and Communicating Sequential Processes (CSP) as ways forward. He prefers CSP and [leaves his broader concerns about reactive streams for a private conversation](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=808s).
+
+His [slow consumer](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1280s) gives us a concrete comparison. The consumer takes one value per second. What keeps the producer from getting too far ahead?
+
+## What does a successful handoff mean?
+
+Consider one producer that waits for each `put` to succeed on an open, unbuffered `js-csp` channel. One worker takes a ticket, prints it, then calls `take` again. Separate three events.
+
+1. The producer **offers** A.
+2. The worker **accepts** A. The producer can now offer B.
+3. The worker **finishes** A. Only now does this worker ask for another ticket.
+
+Half a second into the run, A is printing and the producer can be waiting with B. The producer cannot get past that handoff to offer C. The waiting process yields control so the JavaScript event loop can continue. This is *backpressure*. The receiver’s readiness constrains how far the sender can advance.
+
+A successful handoff tells the producer that someone took A. For evidence that A actually printed, send a receipt back. If the worker starts a print and immediately takes another ticket, even an unbuffered channel can feed overlapping print jobs.
+
+The details matter. A [fixed buffer](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L77-L108) lets the producer advance while space remains. Dropping and sliding buffers choose which values to lose. An adapter that starts an independent send on every mouse move can accumulate pending sends. The person moving the mouse never waits for a channel.
+
+## Two RxJS workflows with identical receipts
+
+Our printer is a teaching example. An on-demand reader supplies one ticket immediately and completes. Each print is a Branch that sends a receipt and completes one second after it starts. We can choose when to ask for another ticket.
+
+| What we measure | Read all three and queue | Read one after each print |
+| --- | --- | --- |
+| Read A, B, C | 0 s, 0 s, 0 s | 0 s, 1 s, 2 s |
+| Start A, B, C | 0 s, 1 s, 2 s | 0 s, 1 s, 2 s |
+| Finish A, B, C | 1 s, 2 s, 3 s | 1 s, 2 s, 3 s |
+| At 0.5 s | B and C wait in the queue | B and C remain unread |
+| Disconnect at 1.5 s | C was read and never starts | C was never requested |
+
+In both runs `concatMap` allows one active print. When B arrives during A, it can wait in memory. With sustained arrivals faster than completions, that queue can grow without bound. The standard RxJS [Observer](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/types.ts#L192-L216) has no signal for “I can accept one more”. Synchronous work inside `next` can delay its caller. A returned Promise supplies no automatic acknowledgement of asynchronous work.
+
+**A concurrency limit tells you how many jobs may run. It says nothing about how many jobs are waiting.**
+
+### Move one operator
+
+Both descriptions stay idle until we connect. `defer` calls `readOne` on each subscription. `repeat(3)` runs the part above it three times in total. Which completion does it see?
+
+```ts
+const queued$ = defer(readOne).pipe(
+  repeat(3),
+  concatMap(print)
+)
+
+const paced$ = defer(readOne).pipe(
+  concatMap(print),
+  repeat(3)
+)
+```
+
+The first Loop repeats **read**. The second repeats **read and print**. In the second, the reader has completed and the print Branch must also complete before the next read. Move the receipt to 200 ms and leave completion at 1,000 ms. B still waits until 1,000 ms. An error ends the Loop. Closing the connection tears down the active timer and prevents further reads. A physical printer needs its own cancellation support.
+
+The second workflow waits even to request B. The CSP sender could already be holding B. Both arrangements can keep this printer busy while assigning responsibility for waiting differently. Pacing the reads requires a source that cooperates. Reconnecting to a live keyboard cannot recover the keys pressed while nobody was listening.
+
+## Two workers or two displays?
+
+In the [two-consumer demonstration](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1386s), one successful take removes the value from the channel. If two ticket clerks compete for work, one should get A. If a desk display and a hall display show receipts, both should see A.
+
+Now connect both displays before a single ticket arrives. Each call to the printer starts work on subscription. Count starts before looking at the displays.
+
+| Workflow | Ticket source connections | Print starts | Receipts seen |
+| --- | ---: | ---: | --- |
+| `tickets$.pipe(share(), concatMap(print))` | 1 | 2 | Both see A |
+| `tickets$.pipe(concatMap(print), share())` | 1 | 1 | Both see A |
+
+In the first row each display runs its own printing workflow. In the second they share the print and each receives its result. The last display leaving an unfinished shared print disconnects it. A real station where printing must continue after every display closes needs a separate owner for that work.
+
+The two models offer several distribution choices. For example, `js-csp` has an explicit [multicast operation](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/advanced.md#L261-L277). In RxJS a single `mergeMap(print, 2)` workflow can start one Branch per ticket with up to two active prints. Extra tickets can still queue. That limit supplies neither named workers nor a readiness signal to the producer.
+
+## What does a small API buy us?
+
+Watch Chianese [build a join](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1481s) before he [compares API sizes](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1610s). A small set of primitives lets him express a new coordination rule. When we already know the rule, a familiar name can spare the reader the work of reconstructing it.
+
+For example, take three finite lookups, each delivering one result. To obtain all three results in input order after they finish, [Chapter 1 uses `forkJoin`](01-history-and-evolution.md#when-does-the-second-lookup-start). To compare any hand-built join with it, try an empty lookup, a failure and a lookup that never completes. A successful run alone leaves those policies open.
+
+Before choosing a tool, ask two questions. **Who decides when another ticket may enter? Who should receive it?** Then test a third. **When the last display closes, what should still be running?**
+
+### Verify it
+
+Run `npm ci` once, then `npm run demo:readiness` and `npm test`. The [demo](../src/readiness-demo.ts) runs the two RxJS comparisons on virtual clocks. The [tests](../test/readiness.test.mjs) check reads, Branch subscriptions, receipts, errors and early disconnection. The channel trace above follows the talk and the [documented handoff rules](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L8-L36).
+
+For RxJS 7.8.2, follow [`concatMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatMap.ts) to the [decision to start or enqueue](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L31-L54). Then locate the [completion that triggers another subscription](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/repeat.ts#L145-L170) and the [last disconnection in `share`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/share.ts#L181-L209).

@@ -70,6 +70,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [What survives a change of plan?](chapters/motion.md) follows a train symbol, a vehicle and a remote monitor. Run `npm run demo:motion`. Why can a train jump from 40 to 100 when both workflows cancel the same Branch? Release an accelerator between frames, then find out why five position reports produce just two gauge updates. [TypeScript](src/motion.ts) · [Tests](test/motion.test.mjs)
 
+### When another job arrives · A companion to Chapter 12
+
+[Who decides when the next ticket can be read?](chapters/readiness.md) revisits Vincenzo Chianese’s slow consumer. Two printers finish at the same times. Disconnect them halfway through and only one has read the last ticket. Run `npm run demo:readiness`, then move `share()` across the print operation and count the copies. [TypeScript](src/readiness.ts) · [Tests](test/readiness.test.mjs)
+
 ## How the book and course fit together
 
 The book holds the explanations, evidence, figures and executable examples. The [video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt) turns those examples into spoken questions, screen demonstrations and pauses for predictions. The [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox) provides a place to explore alternative operators independently.

@@ -57,6 +57,8 @@ A shopping basket has quantity, price and a print button. Which change should re
 
 Return to [Chapter 4’s four-policy experiment](chapters/04-first-principles.md#a-three-level-teaching-model). A file upload can overlap, a save must queue, a search can replace a Branch and a second submit may be ignored. Choose among `mergeMap`, `concatMap`, `switchMap` and `exhaustMap` for each case. Limit active uploads and count what remains queued.
 
+[Who decides when the next ticket can be read?](chapters/readiness.md) compares a CSP handoff with two RxJS workflows. Locate a waiting ticket, then find out why two displays can make a printer run twice.
+
 ### 13 · Who owns the work?
 
 Put two displays beside an apple conveyor. Connect the second display late. Move `share` from before to after `scan`, then try a one-value replay with explicit reference counting. Track producer starts, shared state, what a late arrival sees and when the last consumer leaves.
