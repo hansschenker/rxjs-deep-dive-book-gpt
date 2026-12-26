@@ -70,6 +70,31 @@ Where is the continuation in a generator? After `yield csp.take(tickets)`, the g
 
 Compare the [two shared displays below](#two-workers-or-two-displays). Both observers can receive A from one RxJS `share()` connection. A value handler also describes what happens next. The Observable protocol adds error and completion notifications, and a Subscription controls the connection’s lifetime.
 
+### Why call it the mother of all monads?
+
+Put two tickets, A and B, in front of **one** clerk. Now we have the reverse of the [two-consumer experiment](https://github.com/hansschenker/rxjs-cf/blob/c616194d8127f3d25ff84bd64b119800ad969a85/docs/CF-29.md#the-two-consumer-experiment). We have one next step and want to know how often it runs.
+
+In [*Your Mouse Is a Database*, p. 73](https://doi.org/10.1145/2160718.2160735), Erik Meijer calls the Continuation Monad the “mother of all monads.” He sets aside exceptions, termination and cancellation to expose the shape of Rx value delivery, `(T → void) → void`. The source receives the work to do with each value.
+
+Why *all*? Try [Dan Piponi’s construction](https://www.schoolofhaskell.com/school/to-infinity-and-beyond/pick-of-the-week/the-mother-of-all-monads) with an ordinary list. Give the batch its next step, `k`. Each ticket can produce a list of results. The batch joins those lists in order.
+
+```ts
+const batch = <A>(values: readonly A[]) =>
+  <B>(k: (value: A) => readonly B[]) => values.flatMap(value => k(value))
+
+const tickets = batch(['A', 'B'])
+
+tickets(id => ['ticket ' + id])       // ['ticket A', 'ticket B']
+tickets(id => id === 'A' ? [id] : []) // ['A']
+tickets(id => [id])                   // ['A', 'B']
+```
+
+The last line is the clue. Wrapping each ID in a one-element list recovers the original batch. That operation is `pure` for lists.
+
+For **any lawful monad** M, represent a computation `m` of type `M<A>` by the function `k => bind(m, k)`. For each result type B, the next step takes an A and returns an `M<B>`. The whole function has the continuation shape with answer type `M<B>`. Choose B equal to A and supply `pure`. The [right identity law](https://github.com/hansschenker/rxjs-cf/blob/c616194d8127f3d25ff84bd64b119800ad969a85/docs/CF-29.md#what-the-laws-preserve) gives us `bind(m, pure) ≈ m`. Each monad supplies its own rules for continuing through `bind`.
+
+Return to RxJS. Both `EMPTY` and `NEVER` invoke the value handler zero times. [Append one ticket with `concat`](algebra.md#1-completion-can-become-a-value) and only `EMPTY` lets that ticket through. **Completion itself can tell the workflow what to do next.**
+
 ### Who chooses what the printer does?
 
 The station sells paper tickets and digital tickets. A passenger needs paper. Can they insist on it? A log showing that the station has issued both kinds of ticket cannot answer that question.
