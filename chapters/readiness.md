@@ -136,6 +136,54 @@ One channel can carry three kinds of notification. It can deliver zero or more v
 
 The [RxJS 7.8.2 description of `catchError`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/catchError.ts#L14-L25) also uses “error channel” to single out one kind of notification. All three follow [one protocol](https://github.com/hansschenker/rxjs-cf/blob/bdac564c3356bd0aeef59228be26dce0e2092fc3/docs/CF-16.md#the-communication-protocol) and share one lifetime per subscription. Unlike the unbuffered handoff above, a delivery of `next` needs no matching `take`. The hall connects once and can receive every subsequent receipt while connected.
 
+### One transducer, two ways to deliver
+
+At [27:50](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1670s), Chianese mentions transducers. Can the very same function transform values for a channel and an Observable? Try a rule from [Hans’s transducers-ts example](https://github.com/hansschenker/transducers-ts/blob/0ec983e12c78ee564e5c2390ac6a4e2f931008e9/README.md#L55-L126). Triple each number, retain the even results and stop after two matches.
+
+Offer 1, 2, 3, 4, 5. The two matches are **6 and 12**. Now connect two consumers before offering 1. How many numbers will each receive?
+
+| Arrangement | Desk | Hall |
+| --- | --- | --- |
+| One ordinary buffered channel. Desk requests one value first, then Hall requests one. | 6 | 12 |
+| One RxJS execution shared after the transformation. Both displays stay connected. | 6, 12 | 6, 12 |
+
+A [transducer](https://clojure.org/reference/transducers) takes a reducing function and returns another reducing function. In this example the same rule wraps two different destinations. One adds a result to a channel buffer. The other sends a notification to a connected observer. The choice of destination and distribution policy explains the table.
+
+This optional example uses `js-csp` 1.0.1, RxJS 7.8.2 and a local build of [transducers-ts](https://github.com/hansschenker/transducers-ts/blob/0ec983e12c78ee564e5c2390ac6a4e2f931008e9/package.json). It leaves the book’s dependencies unchanged.
+
+```js
+import csp from 'js-csp'
+import { Subject, share } from 'rxjs'
+import { composeT, mapT, filterT, takeT } from 'transducers-ts'
+import { transduce } from 'transducers-ts/rxjs'
+
+const firstTwoEvenTriples = composeT(
+  mapT(n => n * 3),
+  filterT(n => n % 2 === 0),
+  takeT(2)
+)
+
+const channel = csp.chan(2, firstTwoEvenTriples)
+csp.takeAsync(channel, n => console.log('Channel desk', n))
+csp.takeAsync(channel, n => console.log('Channel hall', n))
+
+const input$ = new Subject()
+const results$ = input$.pipe(transduce(firstTwoEvenTriples), share())
+results$.subscribe(n => console.log('RxJS desk', n))
+results$.subscribe(n => console.log('RxJS hall', n))
+
+for (const n of [1, 2, 3, 4, 5]) {
+  csp.putAsync(channel, n)
+  input$.next(n)
+}
+```
+
+Follow the fourth input. After passing 12, `takeT(2)` signals `Reduced`. [js-csp closes the channel](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/src/impl/channels.js#L61-L76) and rejects the next put. The [RxJS adapter](https://github.com/hansschenker/transducers-ts/blob/0ec983e12c78ee564e5c2390ac6a4e2f931008e9/src/rxjs/index.ts#L19-L95) completes the shared result and disconnects from the input. The Subject can still produce 5 for other consumers. Each host creates its own counter from the same description.
+
+[RxJS 4 documented a built-in transduce method](https://github.com/Reactive-Extensions/RxJS/blob/master/doc/api/core/operators/transduce.md). In RxJS 7.8.2 the example imports an adapter. In [js-csp, a channel with a transducer requires a buffer](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L112-L131).
+
+For a [Chapter 17](algebra.md) challenge, change the count to zero on a source that never emits or completes. [Native take(0)](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts#L48-L52) completes without connecting. [This adapter with takeT(0)](https://github.com/hansschenker/transducers-ts/blob/0ec983e12c78ee564e5c2390ac6a4e2f931008e9/README.md#L184-L188) waits for an input step to request termination. Both produce zero values. Only one immediately releases a waiting `concat`.
+
 ## What does a small API buy us?
 
 Watch Chianese [build a join](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1481s) before he [compares API sizes](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=1610s). A small set of primitives lets him express a new coordination rule. When we already know the rule, a familiar name can spare the reader the work of reconstructing it.
