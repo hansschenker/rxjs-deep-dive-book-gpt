@@ -308,7 +308,7 @@ Subscribe to each version in a separate run. What would you receive if you subsc
 
 > **Map creates the Branches. All flattens the Branches. The strategy determines how the Branches coexist.**
 
-**What can we predict from the name alone?** Our naming scheme follows a simple rule.
+**What decisions describe this behavior?** We use three questions to design the station search.
 
 > **Behavior = Family + Policy + Parameterization**
 
@@ -324,7 +324,30 @@ Try changing just the **2** in `mergeMap(lookup, 2)` to **1**. The name stays th
 
 Our [Operator Redesign example](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-07-RESPONSIBILITY-AREAS.md#five-levels-three-practical-examples) puts the family first. Write `flattenD('merge', lookup, 2)` there and [the implementation](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/src/families/coordination.ts) calls `mergeMap(lookup, 2)` in RxJS 7.8.2.
 
-**Which word belongs first?** For the [Flatten family](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-04-FUNDAMENTAL-FAMILIES.md#2-design--candidate-family-map), try putting the family first and changing one word at a time. Only the first column gives the names to import from RxJS. The last column shows our teaching proposals.
+#### Does the family have to come first?
+
+Cover the word `merge` in the four names below. What does the rest of each name tell us about the work?
+
+| RxJS name | Family in our project | What the ending tells us |
+| --- | --- | --- |
+| [`mergeWith`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeWith.ts) | Forward | Supply other sequences alongside the source. |
+| [`mergeAll`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeAll.ts) | Flatten | The source already supplies Branches. |
+| [`mergeMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeMap.ts) | Flatten | Supply a function that describes a Branch for each admitted value. |
+| [`mergeScan`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeScan.ts) | Scan | Use the current state and input to describe a Branch. Its outputs update the state. |
+
+Uncover `merge`. In every row it tells us that work may overlap. The same word appears in [three families](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/family-candidates.tsv). Now hold `Map` fixed and change `merge` to `switch`. The family stays the same, but the previous search loses its connection when the next one arrives.
+
+We can keep the familiar roots from our [earlier naming plan](https://github.com/hansschenker/rxjs-operator-renaming/blob/d75b5d4febe6debc7001a75810080960243bc264/README.md#2-the-suffix-grammar-closed-vocabulary) and give the root a more precise job.
+
+> **Operator name = behavioral root + optional qualifiers**
+>
+> **Operator call = operator name(arguments)**
+
+The root can name an action, as in `take`, or a policy, as in `merge`. Qualifiers narrow the meaning in context. In `takeUntil(stop$)`, `Until` points to a stopping signal. In `distinctUntilChanged()`, the whole phrase `UntilChanged` describes a comparison with the last accepted value. We read those words together.
+
+This is a way to read names, not a rule that every RxJS name follows. Keep `withLatestFrom` together as a phrase. And read `mergeMapAll` as a reminder of the two steps in our explanation. In the actual RxJS names, `Map` and `All` distinguish two ways to supply Branches. Both forms flatten.
+
+**A family-first experiment.** For the [Flatten family](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-04-FUNDAMENTAL-FAMILIES.md#2-design--candidate-family-map), try putting the family first and changing one word at a time. Only the first column gives the names to import from RxJS. The last column shows our teaching proposals.
 
 | Original operator name | Family | Policy | Parameterization | Suggested name |
 | --- | --- | --- | --- | --- |
