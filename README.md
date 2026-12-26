@@ -5,9 +5,17 @@
 **Hans Schenker** · Author and teaching direction  
 **ChatGPT (OpenAI)** · AI co-author
 
-[Read Part I as a PDF](editions/RxJS-Deep-Dive-Part-I.pdf) · [Start Chapter 1](chapters/01-history-and-evolution.md) · [Book plan](journey.md) · [Video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt)
+[Start with Our RxJS Journey](chapters/00-our-rxjs-journey.md) · [Read Part I as a PDF](editions/RxJS-Deep-Dive-Part-I.pdf) · [Start Chapter 1](chapters/01-history-and-evolution.md) · [Book plan](journey.md) · [Video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt)
 
 *First draft of Chapters 1–4 · 23 December 2026 · Examples use RxJS 7.8.2*
+
+## Introduction · Our RxJS Journey
+
+A snake is moving right. You press **Up**, then **Left**, before the clock ticks. Which way should it move? Now imagine typing another letter while a station search is running. Should the same rule decide what happens next?
+
+[Read the introduction](chapters/00-our-rxjs-journey.md) · [Open the illustrated guide](editions/Our-RxJS-Journey.pdf) · [Download the PDF](https://github.com/hansschenker/rxjs-deep-dive-book-gpt/raw/refs/heads/main/editions/Our-RxJS-Journey.pdf)
+
+The nine-page guide traces our early experiments through 26 December 2026. Its 60 links open the original explanations, code and labs. Use pages 1 and 8 for a quick overview, or try the train experiment on page 9. The introduction precedes Part I, whose page numbers stay the same.
 
 ## To the reader
 

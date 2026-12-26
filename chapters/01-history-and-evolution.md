@@ -1,6 +1,6 @@
 # 1. RxJS history and evolution
 
-[RxJS Deep Dive](../README.md) · Part I · [Next chapter](02-linq.md)
+[RxJS Deep Dive](../README.md) · [Introduction · Our RxJS Journey](00-our-rxjs-journey.md) · Part I · [Next chapter](02-linq.md)
 
 ## How did Berlin get back on the screen?
 
