@@ -32,6 +32,27 @@ A successful handoff tells the producer that someone took A. For evidence that A
 
 The details matter. A [fixed buffer](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L77-L108) lets the producer advance while space remains. Dropping and sliding buffers choose which values to lose. An adapter that starts an independent send on every mouse move can accumulate pending sends. The person moving the mouse never waits for a channel.
 
+### Who chooses what the printer does?
+
+The station sells paper tickets and digital tickets. A passenger needs paper. Can they insist on it? A log showing that the station has issued both kinds of ticket cannot answer that question.
+
+CSP gives us a **process algebra**. We can describe the behavior of each part, combine the descriptions into a new process and use laws to reason about the result. In the expressions below, `a → P` means that after event a the station behaves like P. Let P print a ticket and Q send a digital ticket.
+
+| Station | What can the passenger choose? |
+| --- | --- |
+| `(paper → P) □ (digital → Q)` | Either button. The distinct events let the passenger select the outcome. |
+| `(buy → P) □ (buy → Q)` | The passenger can buy a ticket. Both alternatives offer the same event. |
+
+Why does the second design lose a choice? Apply the law for a shared initial event from [Hoare, §3.3.1, law 5](https://www.cs.ox.ac.uk/ucs/hoarebook.pdf#page=109).
+
+```text
+(buy → P) □ (buy → Q) = buy → (P ⊓ Q)
+```
+
+The square means an external choice. The symbol ⊓ means an internal choice. With only a `buy` event, the station can decide how to issue the ticket. To preserve the passenger’s decision in RxJS, keep the selected format in the Action. If both buttons produce the same `buy` Action and no other information survives, no downstream operator can recover which button was pressed.
+
+Hoare also describes [two compatible pipes that compose into another pipe](https://www.cs.ox.ac.uk/ucs/hoarebook.pdf#page=153). We can likewise group several RxJS operators into one reusable operator. [CF-27](https://github.com/hansschenker/rxjs-cf/blob/d54bdb7ad62a259847ba121440273516c613ffab/docs/CF-27.md#composing-a-pipe) tests this with a scale and a sorting rule. It also shows why [a refused handoff](https://github.com/hansschenker/rxjs-cf/blob/d54bdb7ad62a259847ba121440273516c613ffab/docs/CF-27.md#one-joint-event) and a reading discarded by `filter` have different consequences for the next arrival.
+
 ## Can the channel slow down a click?
 
 Open Chianese’s [CSP for events](https://codepen.io/XVincentX/pen/beJQRa?editors=1010#0). Click each button three times, dismissing each alert as you go. Predict the counts before you try it.
