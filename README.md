@@ -38,6 +38,10 @@ We wrote this book for developers who want to make decisions about reactive prog
 
 [See the two search timelines side by side](figures/when-ber-closes.svg). The [proposed remaining chapters](journey.md) follow our RxJS Endeavour from functions and state through operator choice, verification, construction, debugging and application design. Each chapter introduces one problem. The research links are optional.
 
+## Practical RxJS Operator Naming Scheme
+
+The traveller types **Be**, **Ber**, **Bern** and pauses. Can we already deliver the last two edits? [Read the Chapter 4 example](chapters/04-first-principles.md#practical-rxjs-operator-naming-scheme), then [open the interactive teaching tool](https://netxpert.ch/rxjs-operator-renaming/). Start with a Behavioral Root, change one word and check your prediction in the [114-name Naming Test](https://netxpert.ch/rxjs-operator-renaming/#test).
+
 ## What Happens Next?
 
 [Read the illustrated guide (PDF)](editions/RxJS-What-Happens-Next.pdf) · [Download the interactive RxJS Trace Lab](https://github.com/hansschenker/rxjs-deep-dive-book-gpt/raw/refs/heads/main/labs/CF-26-29/RxJS-Trace-Lab.html)

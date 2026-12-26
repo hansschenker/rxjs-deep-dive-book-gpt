@@ -337,17 +337,7 @@ Cover the word `merge` in the four names below. What does the rest of each name 
 
 Uncover `merge`. In every row it tells us that work may overlap. The same word appears in [three families](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/family-candidates.tsv). Now hold `Map` fixed and change `merge` to `switch`. The family stays the same, but the previous search loses its connection when the next one arrives.
 
-We can keep the familiar roots from our [earlier naming plan](https://github.com/hansschenker/rxjs-operator-renaming/blob/d75b5d4febe6debc7001a75810080960243bc264/README.md#2-the-suffix-grammar-closed-vocabulary) and give the root a more precise job.
-
-> **Operator name = behavioral root + optional qualifiers**
->
-> **Operator call = operator name(arguments)**
-
-The root can name an action, as in `take`, or a policy, as in `merge`. Qualifiers narrow the meaning in context. In `takeUntil(stop$)`, `Until` points to a stopping signal. In `distinctUntilChanged()`, the whole phrase `UntilChanged` describes a comparison with the last accepted value. We read those words together.
-
-This is a way to read names, not a rule that every RxJS name follows. Keep `withLatestFrom` together as a phrase. And read `mergeMapAll` as a reminder of the two steps in our explanation. In the actual RxJS names, `Map` and `All` distinguish two ways to supply Branches. Both forms flatten.
-
-**A family-first experiment.** For the [Flatten family](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-04-FUNDAMENTAL-FAMILIES.md#2-design--candidate-family-map), try putting the family first and changing one word at a time. Only the first column gives the names to import from RxJS. The last column shows our teaching proposals.
+**Our first naming experiment.** For the [Flatten family](https://github.com/hansschenker/rxjs-operator-redesign/blob/a07d74e9720cb25f4ef24a0fec6a5764825c5827/research/RD-04-FUNDAMENTAL-FAMILIES.md#2-design--candidate-family-map), try putting the family first and changing one word at a time. Only the first column gives the names to import from RxJS. The last column shows the family-first names we tried.
 
 | Original operator name | Family | Policy | Parameterization | Suggested name |
 | --- | --- | --- | --- | --- |
@@ -358,11 +348,61 @@ This is a way to read names, not a rule that every RxJS name follows. Keep `with
 
 Read down the last column. The middle word predicts what happens when **Bern** arrives while **Ber** is active. The final word tells us to supply a function that describes a Branch. If the inputs are already Branches, we can drop that word. The proposed `flattenMerge(2)` reads as RxJS `mergeAll(2)`.
 
+#### Practical RxJS Operator Naming Scheme
+
+Cover `flatten` in the last column. Can you still predict what happens when **Bern** arrives? Now cover `merge`, `switch`, `concat` or `exhaust` instead. Which decision just disappeared?
+
+A **family** groups operators that do a similar job. A **Behavioral Root** names the action or strategy we want the reader to recognize first. We kept the familiar roots from our [earlier naming plan](https://github.com/hansschenker/rxjs-operator-renaming-claude/blob/d75b5d4febe6debc7001a75810080960243bc264/README.md#2-the-suffix-grammar-closed-vocabulary) and gave the two optional parts different jobs.
+
+> **Operator Name = Behavioral Root + [Explicit Behavioral Modifier] + [Explicit Input Form]**
+
+The brackets mean optional. Keep a familiar name such as `map` when its meaning is already clear. Add a word when it answers a question the reader would otherwise have to ask. Some roots, such as `withLatestFrom`, are familiar phrases. Read endings in context too. In `takeUntil(stop$)`, `Until` points to a stopping signal. In `distinctUntilChanged()`, `UntilChanged` describes a comparison with the last accepted value. Our proposal `distinctConsecutive` makes that comparison easier to spot.
+
+**Read one name from left to right.** The traveller types **Be**, **Ber**, **Bern**. We want to keep the final two edits. Try reading our proposed `takeLastCount(2)` one part at a time.
+
+| Part | Question | What the name tells us |
+| --- | --- | --- |
+| [Behavioral Root](https://netxpert.ch/rxjs-operator-renaming/) | What do we do? | `take` keeps part of the sequence. |
+| [Explicit Behavioral Modifier](https://netxpert.ch/rxjs-operator-renaming/#modifier) | Which part? | `Last` selects from the end. |
+| [Explicit Input Form](https://netxpert.ch/rxjs-operator-renaming/#form) | What does the number measure? | `Count` asks for a number of values. |
+
+> **Operator call = operator name(arguments)**
+
+The **2** is our choice. Now imagine the traveller pauses after typing **Bern**. Have we received the last two edits yet?
+
+Run the same recorded edits twice. Each run has its own connection. The recording sends **Be** at 0 ms, **Ber** at 100 ms and **Bern** at 200 ms. It completes at 300 ms.
+
+| Teaching proposal | RxJS 7.8.2 call | What reaches the observer |
+| --- | --- | --- |
+| `takeCount(2)` | `take(2)` | **Be** at 0 ms, then **Ber** at 100 ms. The result completes and disconnects at 100 ms. |
+| `takeLastCount(2)` | `takeLast(2)` | At 300 ms, **Ber** and **Bern** arrive as two separate values, followed by completion. |
+
+A pause leaves room for another edit. Only completion establishes which edits were last. Disconnect at 250 ms and the second observer receives nothing, including no completion. That is why `takeLast(2)` on a search box that stays open cannot keep a live display of the two most recent edits.
+
+**Who supplies the Control Source?** Suppose the traveller presses Save at 150 ms and again at 250 ms. Start the recording again and pause just after the second Save. Both versions below have delivered the same two Batches, `[Be, Ber]` and `[Bern]`. How could we tell them apart?
+
+| Teaching name | RxJS 7.8.2 call | Connections to the live Save sequence so far |
+| --- | --- | --- |
+| `bufferSignal` | `buffer(save$)` | One. We supply the Control Source directly and stay connected. |
+| `bufferWhen` | `bufferWhen(() => save$)` | Three in succession. The factory runs for the first Batch and again after each Save. |
+
+Even when the factory returns the very same Observable, each new Batch makes a fresh connection. Let the recording finish at 300 ms and both versions deliver one final empty Batch before completion.
+
+**Signal** means we supply a Control Source directly. **When** means we supply a factory or selector that returns one. For example, the proposed `auditWhen` calls a selector with the value that opens a waiting period. In RxJS we write `audit(selectDuration)`.
+
 **How much can one word say?** In [`bufferCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/bufferCount.ts), *Count* tells us to measure a Batch in values. Feed it 1, 2, 3, 4, 5 and complete. With `bufferCount(3)` we get `[1, 2, 3]` and `[4, 5]`. With `bufferCount(3, 2)` we get `[1, 2, 3]`, `[3, 4, 5]` and `[5]`. Why does 3 appear twice? The second argument starts a new Batch every two values.
 
 > **A name can tell us what to vary. The arguments tell us what we chose.**
 
-**Where does the queue sit?** Allow just one active lookup. Put a log inside `lookup` and another where the search starts on subscription. Predict the two times for B.
+**Try the [interactive teaching tool](https://netxpert.ch/rxjs-operator-renaming/).** Start with `map` and predict the result before revealing it. Then compare `mergeMap` and `mergeAll` in the [114-name Naming Test](https://netxpert.ch/rxjs-operator-renaming/#test). The test keeps both spellings. In `mergeMap`, the modifier `Map` tells us that a projection describes a Branch for each admitted query. In `mergeAll`, the input form `All` tells us that the source already supplies Branches. Both flatten. Saying `mergeMapAll` aloud helps us remember that shared step.
+
+> **A well-designed operator name makes implicit behavior explicit, reveals the expected input form and enables the programmer to predict the behavior before consulting the documentation.**
+
+[Essential Statement 210](https://github.com/hansschenker/rxjs-cse-glossary/blob/15e36b32c2ae84525101689b85827c84b50e07bd/ESSENTIAL-STATEMENTS.md#practical-rxjs-operator-naming-scheme) · [The two-column comparison](https://github.com/hansschenker/rxjs-operator-renaming/blob/1b3e90f9427d1eeeb25717a63cb9f26b285816a5/practical-naming.md#naming-test) · [Check the predictions in RxJS 7.8.2](https://github.com/hansschenker/rxjs-operator-renaming/blob/1b3e90f9427d1eeeb25717a63cb9f26b285816a5/scripts/predictions.test.mjs) · [Try the exercise in Lesson 4](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/04-first-principles.md#practical-rxjs-operator-naming-scheme)
+
+#### Where does the queue sit?
+
+Return to the two lookups for **Ber** and **Bern**. Allow just one active lookup. Put a log inside `lookup` and another where the search starts on subscription. Predict the two times for B.
 
 | Workflow | Calls `lookup('Bern')` | Starts B | Receives Bern |
 | --- | ---: | ---: | ---: |
