@@ -10,6 +10,8 @@ A second display in the hall connects at 15 ms. In one run it gets A. In the oth
 
 **How can moving an operator on the desk’s line change the ticket in the hall?**
 
+Try **03 · Reader lifetime** in the [RxJS Trace Lab](https://github.com/hansschenker/rxjs-deep-dive-book-gpt/raw/refs/heads/main/labs/CF-26-29/RxJS-Trace-Lab.html). Open the downloaded HTML file, set the clock to 15 ms and switch the order of the two operators. Count reader starts before advancing to 20 ms and 25 ms. Compare your prediction with the two timelines on page 7 of [What Happens Next?](../editions/RxJS-What-Happens-Next.pdf).
+
 ## A lesson from CSP
 
 Return to the [two buttons at the ticket machine](readiness.md#who-chooses-what-the-printer-does). Imagine that a station can issue either a paper ticket or a digital ticket. One machine offers both buttons. Another decides internally which button will work. Their logs can show the same possible ticket types. Connect a customer who can accept only paper and the difference becomes visible. The second machine can leave the customer waiting.

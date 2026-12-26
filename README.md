@@ -30,6 +30,21 @@ We wrote this book for developers who want to make decisions about reactive prog
 
 [See the two search timelines side by side](figures/when-ber-closes.svg). The [proposed remaining chapters](journey.md) follow our RxJS Endeavour from functions and state through operator choice, verification, construction, debugging and application design. Each chapter introduces one problem. The research links are optional.
 
+## What Happens Next?
+
+[Read the illustrated guide (PDF)](editions/RxJS-What-Happens-Next.pdf) · [Download the interactive RxJS Trace Lab](https://github.com/hansschenker/rxjs-deep-dive-book-gpt/raw/refs/heads/main/labs/CF-26-29/RxJS-Trace-Lab.html)
+
+Two printers issue identical receipts. Half a second into the run, only one has read ticket C. **Which observation would tell you the difference?** This 11-page companion brings together CF-26 through CF-29 on CSP, continuations and reactive computation. Pages 10–11 collect Essential Statements 183–207.
+
+Open the downloaded [RxJS-Trace-Lab.html](labs/CF-26-29/RxJS-Trace-Lab.html) in a browser. The four simulations work offline without installation. Use the slider to freeze a trace, change one setting and compare the same moment.
+
+| Trace Lab scene | Predict before switching | Read alongside |
+| --- | --- | --- |
+| 01 · Queue or pace | If you disconnect during B, can another clerk still read C? | [Chapter 12 companion](chapters/readiness.md#two-rxjs-workflows-with-identical-receipts) · p. 2 |
+| 02 · Who gets A? | If Hall registers first, does Desk still receive A? | [The handoff](chapters/readiness.md#who-resumes-after-the-handoff) · p. 3 |
+| 03 · Reader lifetime | Desk sees A at 30 ms either way. What changes for Hall? | [Chapter 17 companion](chapters/algebra.md#3-a-lifetime-can-become-someone-elses-value) · p. 7 |
+| 04 · Apple Conveyor | Why does `map` connect first when `filter` sees the first weight? | [The continuation in pipe()](chapters/readiness.md#where-is-the-continuation-in-pipe) · pp. 8–9 |
+
 ## Run the station search
 
 Use Node.js 22 or later with npm. From a checkout of this repository, run the following commands.

@@ -59,6 +59,8 @@ Return to [Chapter 4’s four-policy experiment](chapters/04-first-principles.md
 
 [Who decides when the next ticket can be read?](chapters/readiness.md) compares a CSP handoff with two RxJS workflows. Locate a waiting ticket, then find out why two displays can make a printer run twice.
 
+The [What Happens Next? guide and Trace Lab](README.md#what-happens-next) connect this experiment to sharing in Chapter 13 and safe rewrites in Chapter 17. Start at 500 ms and change only the rule for reading the next ticket.
+
 ### 13 · Who owns the work?
 
 Put two displays beside an apple conveyor. Connect the second display late. Move `share` from before to after `scan`, then try a one-value replay with explicit reference counting. Track producer starts, shared state, what a late arrival sees and when the last consumer leaves.

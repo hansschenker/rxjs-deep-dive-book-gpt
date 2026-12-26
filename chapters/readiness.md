@@ -10,6 +10,8 @@ At half a second, **where is C?**
 
 You know the order. You know every finishing time. You still cannot answer the question. C might be waiting in the printer’s software. The station might still have it. That difference matters if we disconnect the printer.
 
+Try [What Happens Next?](../editions/RxJS-What-Happens-Next.pdf) alongside this chapter. [Download the RxJS Trace Lab](https://github.com/hansschenker/rxjs-deep-dive-book-gpt/raw/refs/heads/main/labs/CF-26-29/RxJS-Trace-Lab.html), open it locally and switch between **Queue** and **Pace** at 500 ms. Then choose **Who gets A?** and reverse the order of the two requests.
+
 ## The question behind the talk
 
 In [*Taming the Asynchronous Beast with CSP Channels in JavaScript*](https://www.youtube.com/watch?v=r7yWWxdP_nc), Vincenzo Chianese asks [what makes two requests difficult](https://www.youtube.com/watch?v=r7yWWxdP_nc&t=399s). Starting them is easy. Deciding what to do when the replies arrive takes thought. You already met this problem when [Berlin appeared after Bern](01-history-and-evolution.md).
@@ -96,6 +98,8 @@ For **any lawful monad** M, represent a computation `m` of type `M<A>` by the fu
 Return to RxJS. Both `EMPTY` and `NEVER` invoke the value handler zero times. [Append one ticket with `concat`](algebra.md#1-completion-can-become-a-value) and only `EMPTY` lets that ticket through. **Completion itself can tell the workflow what to do next.**
 
 ### Where is the continuation in pipe()?
+
+In the [Trace Lab](../README.md#what-happens-next), open **04 · Apple Conveyor**. Select **Composition**, then **Activation**, then **Execution**. Watch the order of `filter` and `map` as the display connects and the first reading arrives. Page 9 of the guide shows the three phases together.
 
 The reader offers A, a cancelled ticket X, then B. The display should label only valid tickets. Which part of the workflow knows what to do after a ticket passes inspection?
 

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What happens next? · RxJS 7.8.2</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#142e43;--teal:#076e67;--pale:#e3f2eb;--soft:#526675;--line:#d2dad7;--red:#aa3728;--blush:#fbe6dc;--white:#fffefa;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.52 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:24px 32px}
+h1,h2,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.06;letter-spacing:-.04em}
+h1{font-size:clamp(2.65rem,6.5vw,4.65rem)}
+h2{font-size:clamp(1.8rem,4vw,2.6rem);letter-spacing:-.025em}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header svg{width:173px;flex-shrink:0}
+.kicker,small,.flag{font-size:.75rem;letter-spacing:.1em;font-weight:740;text-transform:uppercase;color:var(--teal)}
+.kicker{margin-bottom:9px}
+header p:last-child{max-width:665px;margin-top:10px;color:var(--soft);font-size:1.04rem}
+button,input{font:inherit;cursor:pointer;accent-color:var(--teal)}
+button{background:none;color:var(--ink);border:1px solid var(--line);border-radius:7px;font-size:.9rem;font-weight:625;line-height:1.2;min-height:40px;padding:9px 13px}
+button:hover:not(:disabled){border-color:var(--teal);background:var(--pale);color:var(--ink)}
+button[aria-pressed=true],.play{border-color:var(--teal);color:white;background:var(--teal)}
+button:disabled{cursor:default;opacity:.38}
+a{color:var(--teal);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 14px}
+nav button{min-height:54px;text-align:left;font-size:1rem;border:0;border-top:2px solid #afbbb8;border-radius:0;display:flex;gap:10px;align-items:center;padding:9px 8px}
+nav button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+nav span{font:600 .85rem var(--mono);color:var(--teal)}
+nav [aria-pressed=true] span{color:#97e0cf}
+article{background:var(--white);border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 20px #12273306;overflow:hidden}
+.top,.stage,.notes{padding:0 28px}
+.top{padding-top:18px}
+.row,.tools,.choices,.transport,.parts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row,.tools{justify-content:space-between}
+.row a{font-size:.85rem;font-weight:630}
+.prompt{color:var(--soft);margin:8px 0 15px;max-width:850px}
+.choices{gap:5px}
+.tools{padding:0 0 14px;gap:8px}
+label{display:inline-flex;align-items:center;gap:7px;font-size:.92rem;font-weight:550;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px}
+.stage{padding-top:4px;padding-bottom:14px}
+.track{width:100%;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:10px}
+.cell{min-width:0;border:1px solid var(--line);border-radius:9px;padding:13px 15px;background:#f7f8f4}
+.cell.ready{background:var(--pale);border-color:#a9cfc4}
+.cell.hot{background:var(--blush);border-color:#e5b9aa}
+.cell strong{display:block;font-size:1.16rem;line-height:1.25;margin:6px 0}
+.hot small,.hot strong{color:var(--red)}
+.cell span,.muted{color:var(--soft);font-size:.88rem}
+.cell span{display:block}
+small{color:var(--soft)}
+.track .ready small,.track .ready strong{color:var(--teal)}
+.track .hot small,.track .hot strong{color:var(--red)}
+code{font: .91em/1.45 var(--mono);overflow-wrap:anywhere;letter-spacing:-.02em}
+.formula{padding:10px 14px;margin-bottom:12px;background:#edf1ef;border-radius:5px;color:#163e51}
+.result{font-weight:600;line-height:1.45;margin-top:12px;border-left:3px solid var(--teal);padding:3px 0 3px 13px;min-height:2em}
+.transport{display:grid;grid-template-columns:100px 42px minmax(80px,1fr) 42px minmax(92px,auto);align-items:center;gap:8px;background:#efefe9;border-block:1px solid var(--line);padding:10px 28px}
+.transport button{padding:7px}
+input[type=range]{width:100%;min-width:0;margin:0;height:30px}
+output{text-align:right;font:650 .9rem var(--mono);color:var(--teal)}
+.notes{padding-top:16px;padding-bottom:20px;color:var(--soft);font-size:.94rem}
+.notes strong{color:var(--ink)}
+.notes p+p{margin-top:8px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:15px 0;font-size:.8rem;color:var(--soft)}
+footer a{margin-right:9px;font-weight:640}
+.lane{height:18px;background:#e4e8e4;position:relative;border-radius:5px;margin:8px 0 0}
+.bar,.now{position:absolute;top:0;bottom:0}
+.bar{background:var(--teal);border-radius:3px}
+.now{width:3px;background:var(--red);height:26px;top:-4px;transform:translateX(-1px)}
+.scale{display:flex;justify-content:space-between;font: .77rem var(--mono);margin:6px 0 13px;color:var(--soft)}
+.parts{gap:5px;padding-bottom:10px}
+.parts button{font-size:.83rem;min-height:34px;flex-grow:1}
+.path{font-weight:600;color:var(--teal);padding:2px 0 8px}
+@media(max-width:760px){
+main{padding:22px 16px}header svg{display:none}nav{grid-template-columns:1fr 1fr;gap:6px;margin-top:18px}nav button{font-size:.92rem;min-height:42px;gap:6px}
+.top,.stage,.notes,.transport{padding-inline:16px}
+.transport{grid-template-columns:80px 42px 1fr 42px;gap:6px}
+output{grid-row:1;grid-column:1/-1;text-align:left}
+.cell{padding:10px}.cell strong{font-size:1rem}.track{gap:7px}
+}
+@media(max-width:560px){
+.row{align-items:flex-start;gap:5px}.row a{margin-bottom:3px;order:-1}.row h2{width:100%}h1{font-size:2.7rem}
+.track:not(.pair){grid-template-columns:1fr}
+.track:not(.pair) .cell{display:grid;grid-template-columns:95px 1fr;align-items:center;column-gap:5px}
+.track:not(.pair) .cell span{grid-column:2}
+.cell strong{margin:1px 0}.cell small{font-size:.68rem}.cell span{font-size:.83rem}
+.choices button{padding:8px;font-size:.85rem}.track:not(.pair) .cell small{grid-row:1;grid-column:1}
+}
+@media(max-width:375px){main{padding:16px 10px}nav button{font-size:.84rem;padding:6px}nav span{font-size:.75rem}.transport{grid-template-columns:68px 36px minmax(40px,1fr) 36px}h1{font-size:2.3rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div>
+<p class="kicker" style="text-transform:none">RxJS 7.8.2 · CSP and continuations</p>
+<h1>What happens next?</h1>
+<p>Two workflows print the same tickets at the same times. After half a second, only one has read the last ticket. What else can identical results hide?</p>
+</div>
+<svg viewBox="0 0 180 125" aria-hidden="true">
+<g stroke="#142e43" stroke-width="2.5" fill="none">
+<rect x="7" y="84" width="166" height="29" rx="14.5"/>
+<circle cx="22" cy="98.5" r="6"/><circle cx="158" cy="98.5" r="6"/>
+<path d="M36 99h106M136 93l7 6-7 6M42 114v9m96-9v9"/>
+</g>
+<path fill="#bc4636" d="M90 30C42 8 52 81 78 82c7 0 8-3 12-3s8 3 13 3c25-1 41-72-13-52"/>
+<path d="M90 34Q92 18 84 9" fill="none" stroke="#142e43" stroke-width="3.5" stroke-linecap="round"/>
+<path fill="#076e67" d="M93 22Q96 3 121 6Q115 25 93 22"/>
+<path d="M67 48q0-9 8-11" stroke="#ffe5d6" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g stroke="#076e67" stroke-width="2" fill="none"><path d="M10 57h30m-7-7 7 7-7 7M140 57h30m-7-7 7 7-7 7"/></g>
+</svg>
+</header>
+<nav aria-label="Select an experiment">
+<button><span>01</span> Queue or pace</button>
+<button><span>02</span> Who gets A?</button>
+<button><span>03</span> Reader lifetime</button>
+<button><span>04</span> Apple Conveyor</button>
+</nav>
+<article aria-labelledby="title">
+<div class="top">
+<div class="row"><h2 id="title"></h2><a id="source" href="#" target="_blank" rel="noopener"></a></div>
+<p class="prompt" id="prompt"></p>
+<div class="tools" id="tools"></div>
+</div>
+<div class="stage">
+<div id="board"></div>
+<p class="result" id="result" role="status"></p>
+</div>
+<div class="transport" aria-label="Trace controls">
+<button id="play" class="play">Replay</button>
+<button id="back" aria-label="Previous step">←</button>
+<input type="range" min="0" max="6" value="3" step="1" id="position" aria-label="Trace position">
+<button id="next" aria-label="Next step">→</button>
+<output id="stamp" for="position"></output>
+</div>
+<div class="notes" id="notes"></div>
+</article>
+<footer>
+<div>Offline simulation of documented traces · Replay speed is illustrative.</div>
+<div id="links"></div>
+</footer>
+<noscript>Enable JavaScript to replay the four experiments offline.</noscript>
+</main>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const chapters = n => 'https://github.com/hansschenker/rxjs-cf/blob/d87e9d5c2819d2dfccb904b5b8d25ebf882ab9a8/docs/CF-' + n + '.md'
+const runs = [
+  {
+    title:'Where is ticket C?', chapter:26, start:1,
+    prompt:'Three tickets are available at 0 ms. One printer takes 1,000 ms per ticket. Move the clock or change which part of the workflow repeats.',
+    buttons:['Queue','Pace'], option:'Disconnect at 1,500 ms',
+    notes:'<p><strong>Concurrency</strong> is limited to one active print here. <strong>Backpressure</strong> lets readiness constrain the producer. Queue can accept waiting tickets. Pace requests a fresh ticket only after the read and print both complete. This requires an on-demand reader.</p><p>At 1,500 ms, disconnecting cancels the simulated print of B and prevents C from starting. Recovering B would require a separate policy.</p>'
+  },
+  {
+    title:'Who receives the ticket?', chapter:29, start:2,
+    prompt:'Desk and Hall are both ready before A arrives. Reverse the registration order, then change how they receive A.',
+    buttons:['Channel','RxJS share()'], option:'Hall registers first',
+    notes:'<p><strong>Communicating Sequential Processes (CSP)</strong> describes coordination. In this ordinary unbuffered js-csp 1.0.1 example, each clerk requests one ticket. A successful handoff allows the sender and the selected clerk to continue. It confirms acceptance. Printing still needs its own receipt.</p><p><strong>Distribution</strong> determines who receives A. This matching order belongs to the library example. Default <code>share()</code> delivers to all current observers and has no replay.</p>'
+  },
+  {
+    title:'Which ticket will Hall see?', chapter:28, start:6,
+    prompt:'A fresh reader sends A after 10 ms and B after 20 ms. Desk connects at 0 ms. Hall connects at 15 ms and takes the next ticket. Both use one shared description.',
+    buttons:['Take then delay','Delay then take'],
+    notes:'<p><strong>What counts as equal?</strong> Desk receives A and completes at 30 ms in both runs. Move <code>take(1)</code> across <code>delay(20)</code> and the reader lifetime changes. Hall can observe that difference.</p><p>The reader is on demand. Default <code>share()</code> disconnects it when the last observer leaves and starts a fresh execution on the next connection.</p>'
+  },
+  {
+    title:'What remains for this apple?', chapter:29, start:3,
+    prompt:'A scale supplies 100, 150 and 200 g in order. Inspect each weight and label readings of at least 150 g. Use the phase buttons to follow the line.',
+    buttons:['All labels','First label · take(1)'],
+    notes:'<p><strong>A continuation</strong> describes the work remaining from a chosen point. After inspection, an accepted weight still needs a label and a display. Continuation-passing style (CPS) passes that remaining work as a function.</p><p><strong>How composition differs.</strong> <code>scale$.pipe(inspect, label)</code> passes Observable descriptions between operators. In <code>bind(m, f)(k) = m(value =&gt; f(value)(k))</code>, the computation receives a new continuation. Each value chooses a computation to run with <code>k</code>.</p><p>The connected operators build receivers backwards. A value-only continuation can reproduce the labels. RxJS also defines completion and teardown. Here one private synchronous subscription finishes before <code>subscribe</code> returns.</p>'
+  }
+]
+let tab = 0, choice = 0, option = false, step = 0, interval = null
+const nav = [...document.querySelectorAll('nav button')]
+const ms = t => t.toLocaleString('en-US') + ' ms'
+const card = (label, main, sub, tone='') => '<div class="cell '+tone+'"><small>'+label+'</small><strong>'+main+'</strong><span>'+sub+'</span></div>'
+const formula = text => '<div class="formula"><code>'+text+'</code></div>'
+const track = (items) => '<div class="track '+(items.length===2?'pair':'')+'" style="--n:'+items.length+'">'+items.join('')+'</div>'
+const end = () => [option?3:6,2,6,choice?4:5][tab]
+const pressed = (btn, yes) => btn.setAttribute('aria-pressed', String(yes))
+function select(i) {
+  pause()
+  tab=i
+  step=runs[i].start
+  choice=0
+  option=false
+  nav.forEach((btn,n)=>pressed(btn,i===n))
+  const r=runs[i]
+  el('title').textContent=r.title
+  el('prompt').textContent=r.prompt
+  el('notes').innerHTML=r.notes
+  el('source').textContent='Read CF-'+r.chapter+' ↗︎'
+  el('source').href=chapters(r.chapter)+['#where-is-c','#the-two-consumer-experiment','#3--which-ticket-does-hall-receive','#the-apple-conveyor-experiment'][i]
+  el('tools').innerHTML='<div class="choices" role="group" aria-label="Workflow">'+r.buttons.map(t=>'<button>'+t+'</button>').join('')+'</div>'+(r.option?'<label><input type="checkbox" id="option">'+r.option+'</label>':'')
+  el('tools').querySelectorAll('button').forEach((btn,n)=>btn.onclick=()=>{
+    const last=step===end()
+    choice=n
+    go(last?end():step)
+  })
+  if (r.option) el('option').onchange=ev=>{
+    option=ev.target.checked
+    go(tab===0?3:step)
+  }
+  paint()
+}
+function printer() {
+  const t=step*500, closed=option && t===1500
+  const rows=['A','B','C'].map((id,i)=>{
+    const start=i*1000, finish=start+1000
+    if (choice && start>t) return card('Ticket '+id,'Unread','At the reader')
+    let status='Waiting', tone=''
+    if (finish<=t) {status='Printed';tone='ready'}
+    else if (start<=t) {status=closed?'Cancelled':'Printing';tone='hot'}
+    else if (closed) status='Removed from queue'
+    return card('Ticket '+id,status,'Read at '+ms(choice?start:0)+(finish<=t?' · Receipt at '+ms(finish):''),tone)
+  })
+  const code=choice?'concatMap(print), repeat(3)':'repeat(3), concatMap(print)'
+  const note=closed?(choice?'Only A finished. B stopped. C remains unread.':'Only A finished. B stopped. C was read and never started.'):
+    t===3000?'Both workflows finish A, B and C at 1,000, 2,000 and 3,000 ms. Compare when they read C.':
+    t>=2000?'C is printing. It was read at '+ms(choice?2000:0)+'.':
+    choice?'C is still available to the reader. The next read waits for completion.':'C entered the queue at 0 ms. Only one print runs at a time.'
+  return [ms(t),formula('defer(readOne).pipe('+code+')')+track(rows),note]
+}
+function handoff() {
+  const order=option?['Hall','Desk']:['Desk','Hall']
+  const rows=['Desk','Hall'].map(name=>{
+    const first=order[0]===name
+    const state=step===0?'Waiting':choice||first?'ticket A':step===1?'Waiting':'CLOSED'
+    const detail=choice?(step===2?'Complete at 20 ms':step===1?'Received at 10 ms':'Connected at 0 ms'):
+      state==='CLOSED'?'Channel closed':state==='Waiting'?'One pending take':'Take fulfilled'
+    return card(name+' · '+(first?'first':'second'),state,detail,state==='ticket A'?'ready':state==='CLOSED'?'hot':'')
+  })
+  const stamp=choice?ms(step*10):['Ready','Handoff','Closed'][step]
+  const note=!step?'Both are ready. '+order[0]+' registered first.':choice?
+    'One reader delivers A to both at 10 ms. '+order[0]+' receives it first, then '+order[1]+'.':
+    order[0]+' takes A. '+order[1]+(step===1?' is still waiting.':' receives CLOSED when the sender closes the channel.')
+  return [stamp,formula(choice?'tickets$.pipe(map(ticketLabel), share())':'One unbuffered channel · Two requests · One ticket')+track(rows),note]
+}
+function lifetime(){
+  const t=step*5, hall=choice?20:25
+  const spans=choice?[[0,30]]:[[0,10],[15,25]]
+  const reader=spans.filter(([a,b])=>t>=a&&t<b).length?'connected':'disconnected'
+  const strip='<small>Reader '+reader+' · '+spans.filter(([a])=>t>=a).length+(spans[1] && t>=15?' starts':' start')+'</small><div class="lane" aria-hidden="true">'+
+    spans.map(([a,b])=>'<div class="bar" style="left:'+a/30*100+'%;width:'+Math.max(0,Math.min(t,b)-a)/30*100+'%"></div>').join('')+
+    '<div class="now" style="left:'+t/30*100+'%"></div></div><div class="scale">'+[0,5,10,15,20,25,30].map(n=>'<span>'+n+'</span>').join('')+'</div>'
+  const displays=track([card('Desk',t===30?'A · complete':t>=10?'Delay pending':'Waiting',t===30?'Delivered at 30 ms':'Connected at 0 ms',t===30?'ready':''),
+    card('Hall',t<15?'Disconnected':t<hall?'Waiting':(choice?'B':'A')+' · complete',t<hall?'Joins at 15 ms':'Delivered at '+ms(hall),t>=hall?'ready':'')])
+  const note=t<10?'Desk is the only observer of the current reader.':t<15?(choice?'The delay keeps the reader open. A is scheduled for 30 ms.':'Desk has taken A. The reader disconnects. The delay still owes Desk a delivery.'):
+    t<hall?(choice?'Hall joins the running reader. The next ticket is B.':'Hall starts a fresh reader. Its first A is due at 25 ms.'):
+    choice?'Hall received B at 20 ms from the original reader.':'Hall received A at 25 ms from the restarted reader.'
+  return [ms(t),formula('Desk · shared$.pipe('+(choice?'delay(20), take(1)':'take(1), delay(20)')+')')+strip+displays,note]
+}
+function apples() {
+  const phase=Math.min(2,step)
+  const stop=step===end()
+  const weights=[100,150,200]
+  const rows=weights.map((w,i)=>{
+    if(choice && i===2 && step>=3) return card('200 g','Unread','Scale disconnected')
+    if(step<i+2) return card(w+' g','Waiting','No inspection yet')
+    if(i===0) return card('100 g','Rejected','No label','hot')
+    return card(w+' g','Displayed','Label '+w+' g','ready')
+  })
+  const event=step===0?'compose filter → compose map':step===1?'subscribe map → subscribe filter → subscribe scale':stop?'complete':step===2?'inspect 100':'inspect '+weights[step-2]+' → label '+weights[step-2]+' → display '+weights[step-2]+' g'
+  const note=step===0?'Compose forwards. The description exists. The display is still disconnected.':
+    step===1?'Activate backwards. The display connects through map and filter to the scale.':
+    step===2?'Execute forwards. Rejecting 100 g leaves the connection ready for 150 g.':
+    step===3?(choice?'The first accepted label satisfies take(1). The scale closes before 200 g.':'The minimum is inclusive. The next reading can still arrive.'):
+    stop?(choice?'The display completed after 150 g. The scale never offered 200 g.':'The scale completed. The display received 150 g and 200 g in order.'):'The second accepted weight reaches the display.'
+  return [['Compose','Connect','100 g','150 g',choice?'Complete':'200 g','Complete'][step],'<div class="parts" role="group" aria-label="Jump to phase">'+['Composition →','← Activation','Execution →'].map((s,i)=>'<button aria-pressed="'+(phase===i)+'">'+s+'</button>').join('')+'</div>'+formula(event)+track(rows),note]
+}
+function paint(){
+  const max=end()
+  step=Math.max(0,Math.min(max,step))
+  if(step===max) pause()
+  el('tools').querySelectorAll('button').forEach((b,i)=>pressed(b,choice===i))
+  const [stamp,board,note]=[printer,handoff,lifetime,apples][tab]()
+  const focused=[...el('board').querySelectorAll('button')].indexOf(document.activeElement)
+  el('board').innerHTML=board
+  el('board').querySelectorAll('button').forEach((b,i)=>{ b.onclick=()=>go(i);if(i===focused)b.focus({preventScroll:true}) })
+  el('result').textContent=note
+  el('stamp').textContent=stamp
+  el('position').max=max
+  el('position').value=step
+  el('position').setAttribute('aria-valuetext',stamp)
+  el('back').disabled=step===0
+  el('next').disabled=step===max
+}
+function pause(){
+  clearInterval(interval)
+  interval=null
+  el('play').textContent='Replay'
+}
+function go(n){pause();step=n;paint()}
+el('play').onclick=()=>{
+  if(interval){pause();el('play').textContent='Resume';return}
+  if(el('play').textContent!=='Resume') step=0
+  paint()
+  el('play').textContent='Pause'
+  interval=setInterval(()=>{ step++;paint() },1200)
+}
+el('position').oninput=e=>go(+e.target.value)
+el('back').onclick=()=>go(step-1)
+el('next').onclick=()=>go(step+1)
+nav.forEach((b,i)=>b.onclick=()=>select(i))
+el('links').innerHTML=[26,27,28,29].map(n=>'<a rel="noopener" target="_blank" href="'+chapters(n)+'">CF-'+n+'</a>').join('')
+select(0)
+</script>
+</body>
+</html>
