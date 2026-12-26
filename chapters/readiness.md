@@ -32,6 +32,44 @@ A successful handoff tells the producer that someone took A. For evidence that A
 
 The details matter. A [fixed buffer](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/doc/basic.md#L77-L108) lets the producer advance while space remains. Dropping and sliding buffers choose which values to lose. An adapter that starts an independent send on every mouse move can accumulate pending sends. The person moving the mouse never waits for a channel.
 
+### Who resumes after the handoff?
+
+Two clerks, Desk and Hall, are waiting for work. One ticket arrives. There are two questions here. **Which clerk can proceed? What will that clerk do with the ticket?**
+
+**CSP** stands for *Communicating Sequential Processes*. In [CSP notation](https://cocotec.io/fdr/manual/cspm/processes.html), `tickets?id → Print(id)` describes a process that can receive a ticket and then behave as `Print(id)`. The [synchronization rules](https://www.cs.ox.ac.uk/projects/concurrency-tools/fdr-2.94-html-manual/fdr2manual_4.html) determine which participants must agree on the event. In the ordinary unbuffered `js-csp` channel below, one put matches one take.
+
+**CPS** stands for *continuation-passing style*. A continuation is the rest of a computation expressed as a function. If a clerk accepts A, that function might label it and send it to the printer. The [Continuation Monad](https://downloads.haskell.org/ghc/9.10.2.20250807/docs/libraries/transformers-0.6.1.1-5a8c/Control-Monad-Trans-Cont.html) gives us a way to compose computations written in this style. In TypeScript, the shape is `type Cont<R, A> = (k: (value: A) => R) => R`. A is the intermediate value, R the answer type.
+
+In this optional example with `js-csp` 1.0.1, `pure` passes a value to the continuation. `bind` inserts a step before the final continuation. Here R is `void`. Each call to `readLabel` registers one take. The channel can supply either a ticket ID or the closed marker.
+
+```js
+import csp from 'js-csp'
+
+const pure = value => k => k(value)
+const bind = (m, f) => k => m(value => f(value)(k))
+
+const tickets = csp.chan()
+const receive = k => csp.takeAsync(tickets, k)
+const readLabel = bind(receive, id =>
+  pure(id === csp.CLOSED ? 'closed' : 'ticket ' + id)
+)
+
+readLabel(label => console.log('Desk', label))
+readLabel(label => console.log('Hall', label))
+csp.putAsync(tickets, 'A', () => tickets.close())
+```
+
+| Order of requests | Desk | Hall |
+| --- | --- | --- |
+| Desk, Hall | ticket A | closed |
+| Hall, Desk | closed | ticket A |
+
+Try swapping just the two calls to `readLabel`. In both runs the code that builds the label is identical. The [channel implementation](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/src/impl/channels.js#L85-L96) matches the waiting requests. The final put callback closes the channel, so the remaining clerk learns that it closed. The observed order belongs to this implementation. The continuation type alone says nothing about who wins, how long to wait or how many times a continuation can be invoked.
+
+Where is the continuation in a generator? After `yield csp.take(tickets)`, the generator remembers where to resume. The [js-csp process runner](https://github.com/js-csp/js-csp/blob/912a86310a00fd0500e207073b82157f8b460612/src/impl/process.js#L86-L111) schedules it and passes the received value to `gen.next`. The generator lets us write the remaining steps in ordinary sequence.
+
+Compare the [two shared displays below](#two-workers-or-two-displays). Both observers can receive A from one RxJS `share()` connection. A value handler also describes what happens next. The Observable protocol adds error and completion notifications, and a Subscription controls the connection’s lifetime.
+
 ### Who chooses what the printer does?
 
 The station sells paper tickets and digital tickets. A passenger needs paper. Can they insist on it? A log showing that the station has issued both kinds of ticket cannot answer that question.
