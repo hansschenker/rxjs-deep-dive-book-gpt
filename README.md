@@ -66,6 +66,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Pages 33–35 of the reading edition](editions/RxJS-Deep-Dive-Part-I.pdf) · [Typed workflows](src/flattening.ts) · [Six runs](src/flattening-demo.ts) · [Tests](test/flattening.test.mjs)
 
+### Time as an input · A companion to Chapter 10
+
+[What survives a change of plan?](chapters/motion.md) follows a train symbol, a vehicle and a remote monitor. Run `npm run demo:motion`. Why can a train jump from 40 to 100 when both workflows cancel the same Branch? Release an accelerator between frames, then find out why five position reports produce just two gauge updates. [TypeScript](src/motion.ts) · [Tests](test/motion.test.mjs)
+
 ## How the book and course fit together
 
 The book holds the explanations, evidence, figures and executable examples. The [video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt) turns those examples into spoken questions, screen demonstrations and pauses for predictions. The [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox) provides a place to explore alternative operators independently.

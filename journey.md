@@ -47,6 +47,8 @@ Begin with “stop adjacent repeats” and “show each station once”. Compare
 
 Give four operators the same burst of pointer movements. Predict the first value, last value, silence and completion for each rule. Change the clock or replace a fixed delay with a control source. Distinguish scheduling the connection from scheduling the delivery of notifications.
 
+[What survives a change of plan?](chapters/motion.md) is a working companion to this chapter. Redirect a moving train symbol, release the accelerator between frames and give two views of a vehicle different update rates.
+
 ### 11 · Combining sources
 
 A shopping basket has quantity, price and a print button. Which change should recalculate a total, and which should print a receipt? Compare `combineLatest`, `withLatestFrom`, `zip` and `forkJoin`. Change the first arrival and completion of one input to expose hidden assumptions.
