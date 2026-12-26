@@ -95,6 +95,29 @@ For **any lawful monad** M, represent a computation `m` of type `M<A>` by the fu
 
 Return to RxJS. Both `EMPTY` and `NEVER` invoke the value handler zero times. [Append one ticket with `concat`](algebra.md#1-completion-can-become-a-value) and only `EMPTY` lets that ticket through. **Completion itself can tell the workflow what to do next.**
 
+### Where is the continuation in pipe()?
+
+The reader offers A, a cancelled ticket X, then B. The display should label only valid tickets. Which part of the workflow knows what to do after a ticket passes inspection?
+
+```ts
+import { filter, map, of } from 'rxjs'
+
+const isValid = (id: string) => id !== 'X'
+const label = (id: string) => 'ticket ' + id
+const tickets$ = of('A', 'X', 'B')
+const labels$ = tickets$.pipe(filter(isValid), map(label))
+
+labels$.subscribe(text => console.log(text))
+// ticket A
+// ticket B
+```
+
+**Read forward to build the description.** [Observable.pipe](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L426-L428) applies the operators in order. The [composition function](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/pipe.ts#L83-L95) passes an Observable from one to the next. Writing `map(label)(filter(isValid)(tickets$))` builds the same description. Neither `isValid` nor `label` has run yet.
+
+**Read back from the display to find the continuation.** Call the display’s value handler `k`. At subscription, [map](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/map.ts#L47-L61) gives the preceding stage a receiver that behaves like `id => k(label(id))` for values. [filter](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/filter.ts#L62-L74) adds the condition. When X arrives, the reader continues to B even though X never reaches the label function.
+
+The Continuation Monad’s `bind` receives the remaining work as a function and inserts a step before it. Here `pipe()` uses ordinary function composition. The resemblance to continuations appears in how the connected operators use the downstream receiver. The operator order alone says nothing about whether two print jobs can overlap.
+
 ### Who chooses what the printer does?
 
 The station sells paper tickets and digital tickets. A passenger needs paper. Can they insist on it? A log showing that the station has issued both kinds of ticket cannot answer that question.
