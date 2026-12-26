@@ -83,6 +83,8 @@ Compare the structure of four operators that each create a Branch. The type sign
 
 Fuse two pure, value-only projections and check the result. Repeat with an index-aware function across a filter. Compare the values, order, time and resources. Introduce algebra and parametricity through the assumptions required to justify a refactoring.
 
+[What can the next operator tell apart?](chapters/algebra.md) moves a delay across a selection. Watch a second display reveal a change of lifetime, then test when a projection can move across a batch boundary.
+
 ### 18 · Turn a sentence into a test
 
 Take the sentence “a new edit invalidates a search immediately”. Write a Given–When–Then example before choosing code. Draw a short state table and record an expected subscription interval. Learn what a marble diagram can show and what an output-only assertion misses.

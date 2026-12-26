@@ -74,6 +74,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Who decides when the next ticket can be read?](chapters/readiness.md) revisits Vincenzo Chianese’s slow consumer. Two printers finish at the same times. Disconnect them halfway through and only one has read the last ticket. Run `npm run demo:readiness`, then move `share()` across the print operation and count the copies. [TypeScript](src/readiness.ts) · [Tests](test/readiness.test.mjs)
 
+### What can we change safely? · A companion to Chapter 17
+
+[What can the next operator tell apart?](chapters/algebra.md) The desk display shows A at 30 ms in both runs. How can moving `take(1)` past a delay change what a second display sees? Run `npm run demo:algebra` to test a lesson from CSP about safe substitution. [TypeScript](src/algebra.ts) · [Four runs](src/algebra-demo.ts) · [Tests](test/algebra.test.mjs)
+
 ## How the book and course fit together
 
 The book holds the explanations, evidence, figures and executable examples. The [video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt) turns those examples into spoken questions, screen demonstrations and pauses for predictions. The [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox) provides a place to explore alternative operators independently.
