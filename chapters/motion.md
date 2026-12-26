@@ -29,13 +29,15 @@ Both examples give us positions over time. Look at what it takes to calculate th
 
 The same distinction applies to the station finder. A progress bar can ease towards a reported percentage. A trip meter must account for every interval at the speed that applied then. Both end up as numbers in a view.
 
-The following experiments are our own. We use deliberately sparse observations to make the decisions visible. They are small enough to run without a browser or a server.
+The following experiments are our own. We use deliberately sparse observations to make the decisions visible. Each Motion Lab link opens in your browser at a moment when you can predict what happens next. Press **Next** to check your prediction. You can also run the [TypeScript examples](../src/motion-demo.ts) locally.
 
 ## 1 · Which position does a new Branch inherit?
 
 Lesh separates the [time available for drawing](https://www.youtube.com/watch?v=X_RnO7KSR-4&t=549s) from the [fraction of the journey elapsed](https://www.youtube.com/watch?v=X_RnO7KSR-4&t=1407s). For a one-second move, 400 ms means 40% of the time has passed. With linear motion from 0 to 100, the position is 40. Inserting ten extra frames before 400 ms leaves that answer unchanged.
 
-Give each target its own one-second move. Our test clock supplies frames 400 and 1,030 ms after **each connection**. Send the correction at 450 ms. Which column looks right for a display that must never jump on a command?
+Give each target its own one-second move. Our test clock supplies frames 400 and 1,030 ms after **each connection**.
+
+[Run Redirect in the Motion Lab](https://netxpert.ch/rxjs-deep-dive-course-gpt/#redirect). Both symbols are at 40. When the correction arrives at 450 ms, where will each symbol be?
 
 | Time | Event | Start from previous target | Start from last display |
 | ---: | --- | ---: | ---: |
@@ -57,7 +59,9 @@ For a different feel, transform the time fraction before scaling it to a distanc
 
 ## 2 · The pedal changes between frames
 
-Suppose a vehicle starts from rest. Set its acceleration to 4 m/s². Release the accelerator after half a second. The next display frame arrives at one second. With no drag or braking, how far has it travelled?
+Suppose a vehicle starts from rest. Set its acceleration to 4 m/s². Release the accelerator after half a second.
+
+[Run Coast in the Motion Lab](https://netxpert.ch/rxjs-deep-dive-course-gpt/#coast). The next display frame arrives at one second. With no drag or braking, how far has the vehicle travelled?
 
 | Interval | Acceleration | Velocity | Distance during interval |
 | --- | ---: | ---: | ---: |
@@ -80,7 +84,7 @@ The [companion repository](https://github.com/EnricoPicci/mobile-object-observab
 2. The [server](https://github.com/EnricoPicci/mobile-object-observables/blob/e74cab95325a7c1e4e8cfb6bb0c64fba912c975e/server/src/server-multi-object.ts#L100-L173) introduces a new monitor to vehicles already present and those added later. `mergeMap` keeps an independent Branch for each vehicle. The [stop rule](https://github.com/EnricoPicci/mobile-object-observables/blob/e74cab95325a7c1e4e8cfb6bb0c64fba912c975e/server/src/server-multi-object.ts#L218-L222) ends a delivery when that vehicle disappears or that monitor disconnects.
 3. The [monitor](https://github.com/EnricoPicci/mobile-object-observables/blob/e74cab95325a7c1e4e8cfb6bb0c64fba912c975e/monitor-app/src/app/remote-monitor/remote-monitor-multi.component.ts#L119-L146) updates the icon’s position and heading **before** `throttleTime(100)`. It updates the numerical readings **after** it.
 
-Send five position reports. Predict what each view sees. A dash means that the previous reading stays on screen.
+[Run Monitor in the Motion Lab](https://netxpert.ch/rxjs-deep-dive-course-gpt/#monitor). Both views receive A. Which of the next four reports will reach the gauge? A dash means that the previous reading stays on screen.
 
 | Time in ms | 0 | 30 | 60 | 90 | 120 |
 | --- | --- | --- | --- | --- | --- |
