@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { defer, from, of, take } from 'rxjs'
+import { EMPTY, EmptyError, defer, from, last, of, reduce, scan, startWith, take } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 import { minimumAtClose, minimumSoFar } from '../dist/minimum-segment.js'
 
@@ -33,10 +33,13 @@ test('5 · Both observations agree with enumeration on all 3,906 short lists', (
       minimumOfAllSegments(xs.slice(0, n)))
     const live = []
     const closing = []
+    const fromDisplay = []
     minimumSoFar(from(xs)).subscribe(x => live.push(x))
     minimumAtClose(from(xs)).subscribe(x => closing.push(x))
+    minimumSoFar(from(xs)).pipe(last()).subscribe(x => fromDisplay.push(x))
     assert.deepEqual(live, expected, JSON.stringify(xs))
     assert.deepEqual(closing, [expected.at(-1)], JSON.stringify(xs))
+    assert.deepEqual(fromDisplay, closing, JSON.stringify(xs))
     count++
   }
   assert.equal(count, 3906)
@@ -79,4 +82,37 @@ test('5 · Taking just the opening display never starts the source', () => {
   minimumSoFar(changes$).pipe(take(1)).subscribe(value => seen.push(value))
   assert.deepEqual(seen, [0])
   assert.equal(starts, 0)
+})
+
+test('5 · An empty day separates scan followed by last from seeded reduction', () => {
+  const add = (sum, change) => sum + change
+  const seed = 8
+  const events = []
+  const observer = {
+    next: value => events.push(value),
+    error: error => events.push(error instanceof EmptyError ? 'EmptyError' : error),
+    complete: () => events.push('complete')
+  }
+  EMPTY.pipe(reduce(add, seed)).subscribe(observer)
+  EMPTY.pipe(scan(add, seed), last()).subscribe(observer)
+  EMPTY.pipe(scan(add, seed), startWith(seed), last()).subscribe(observer)
+  assert.deepEqual(events, [8, 'complete', 'EmptyError', 8, 'complete'])
+})
+
+test('5 · Reading the final display preserves closing time, errors and disconnection', () => {
+  clock().run(({ cold, expectObservable, expectSubscriptions }) => {
+    const cases = [
+      ['--a-b-|', undefined, '------(b|)', '^-----!'],
+      ['------|', undefined, '------(z|)', '^-----!'],
+      ['--a-b-#', undefined, '------#', '^-----!'],
+      ['--a-b--', '-----!', '-----', '^----!']
+    ]
+    const values = { a: 3, b: -4, z: 0 }
+    for (const [events, stop, expected, lifetime] of cases) {
+      const changes$ = cold(events, values)
+      expectObservable(minimumAtClose(changes$), stop).toBe(expected, values)
+      expectObservable(minimumSoFar(changes$).pipe(last()), stop).toBe(expected, values)
+      expectSubscriptions(changes$.subscriptions).toBe([lifetime, lifetime])
+    }
+  })
 })

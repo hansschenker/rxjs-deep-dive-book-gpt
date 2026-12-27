@@ -71,9 +71,33 @@ The source supplies the timing. Each subscription owns its state. The tests give
 
 **Try a day with no reports.** The dispatcher gets zero on connection. The accountant gets zero at closing. Now put `take(1)` after the dispatcher’s workflow. The opening zero satisfies the entire request before `startWith` even subscribes to the source.
 
+## Can we derive the closing report from the display?
+
+Bird gives a useful equation in [§3.5 of the original report](https://www.cs.ox.ac.uk/files/3378/PRG56.pdf#page=30). A left reduction gives the last value of an accumulation. Our dispatcher already sees an accumulation. Could the accountant simply take its last value?
+
+| Day | Dispatcher’s display | Last display value at closing | Direct closing report |
+| --- | --- | ---: | ---: |
+| Five reports | 0, 0, −4, −4, −7, −7 | −7 | −7 |
+| No reports | 0 | 0 | 0 |
+
+Try erasing the opening zero. The first day still works. On the second day, [`last()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/last.ts#L80-L92) has no value to select and signals `EmptyError`. The empty list shows why Bird included the initial state.
+
+The [RxJS documentation for `reduce`](https://rxjs.dev/api/operators/reduce) describes the connection with `scan` followed by `last`. We can make the seeded case precise. For a pure, total update and an explicit seed, compare the notifications from these two descriptions, one independent run at a time.
+
+```ts
+source$.pipe(reduce(step, seed))
+source$.pipe(scan(step, seed), startWith(seed), last())
+```
+
+Place `startWith(seed)` **after** `scan` in this expression. Putting `startWith(seed)` before `scan` would feed the starting state to the update as an extra input. In the bike example, `minimumSoFar(changes$).pipe(last())` already has the opening zero in the right place.
+
+Both descriptions wait for normal completion. If the source errors, both forward the error. If the reader leaves before closing, neither delivers a closing value. In the tests, each reader receives the same independent replay on a virtual clock. We compare the notifications and the time the source stays connected. Connecting late to an already shared display is a different experiment. A reader could miss the opening zero.
+
+**How does RxJS implement the relationship?** In 7.8.2, [`scan`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/scan.ts#L88-L95) and [`reduce`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/reduce.ts#L59-L61) call the same [`scanInternals`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/scanInternals.ts#L37-L58) function. Both update the state on each value. One releases it after each update, the other at successful completion. Bird’s law lets us *derive* an equivalent workflow. The source code shows how RxJS *implements* it.
+
 ## Check the calculation
 
-Run `npm ci` and `npm test` from the repository root. The [independent check](../test/minimum-segment.test.mjs) sums each segment directly. It checks the display after every prefix and the closing result on all 3,906 lists of length zero through five over {−2, −1, 0, 1, 2}. Separate tests use a virtual clock to check the notification times, errors and disconnections. Keep all changes and intermediate sums within JavaScript’s safe integer range.
+Run `npm ci` and `npm test` from the repository root. The [independent check](../test/minimum-segment.test.mjs) sums each segment directly. It checks the display after every prefix and both ways of obtaining the closing result on all 3,906 lists of length zero through five over {−2, −1, 0, 1, 2}. Separate tests use a virtual clock to check the notification times, errors and disconnections. Keep all changes and intermediate sums within JavaScript’s safe integer range.
 
 ## Read Bird alongside the experiment
 
@@ -83,4 +107,4 @@ Richard S. Bird’s [*An Introduction to the Theory of Lists*](https://www.cs.ox
 - **Section 3.5** builds an accumulation from the results for successively longer prefixes.
 - **Section 4.2** derives the linear solution for the minimum segment sum, a problem Bird credits to Gries. The bike station and the two observation times are our RxJS adaptation.
 
-The implementation links for RxJS 7.8.2 show how [scan](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/scan.ts) and [reduce](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/reduce.ts) choose when to emit in [their shared implementation](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/scanInternals.ts). See also [startWith](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/startWith.ts) for the order of connection.
+See the RxJS 7.8.2 [`startWith` implementation](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/startWith.ts) for the order of connection. [ALG-09](https://github.com/hansschenker/rxjs-algebra-of-programming/blob/6d7a943879fdb596ac586a963d27cd34184a8a95/chapters/ALG-09.md#deriving-the-minimum-segment-sum) gives the equations behind both rows of state.
