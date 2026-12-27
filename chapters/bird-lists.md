@@ -14,6 +14,23 @@ The accountant sees two more bikes at closing. The dispatcher remembers an almos
 
 The count fell from 11 to 4. That drop of seven spans three reports, including a return of two bikes. Picking the largest departure misses it. Adding only the departures misses it too.
 
+## Four closing reports from one rule
+
+Before solving the biggest drop, try an easier question. How many changes did the station report? Start at zero, add one per report and give the answer only when the day closes. That is how `reduce` can implement `count`.
+
+Keep the same five changes and the same closing time. Change only what the reader remembers.
+
+| What should the reader remember? | Answer at closing | Operator |
+| --- | --- | --- |
+| Number of changes | 5 | `count` |
+| Smallest single change | −5 | `min` |
+| Largest single change | +6 | `max` |
+| Every change in order | [+3, −4, +2, −5, +6] | `toArray` |
+
+All four use `reduce` in RxJS 7.8.2. Read [the implementation table in ALG-10](https://github.com/hansschenker/rxjs-algebra-of-programming/blob/fe5064da70fcf994f58aaa9022e2815978f887a1/chapters/ALG-10.md#1-the-algebra-already-implemented-in-rxjs) from the middle column back to the first to discover a teaching order.
+
+Now cover the readings and look at the second row. It reports −5, yet the dispatcher saw a fall of seven. What does a single reading leave out?
+
 ## Start with the question
 
 Richard S. Bird calls a consecutive part of a list a *segment*. Take every segment, add up its changes and choose the smallest sum. Allow an empty segment worth zero so a day of returns alone records no drop. We keep the sign, so a drop of seven appears as **−7**.
@@ -80,9 +97,9 @@ Bird gives a useful equation in [§3.5 of the original report](https://www.cs.ox
 | Five reports | 0, 0, −4, −4, −7, −7 | −7 | −7 |
 | No reports | 0 | 0 | 0 |
 
-Try erasing the opening zero. The first day still works. On the second day, [`last()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/last.ts#L80-L92) has no value to select and signals `EmptyError`. The empty list shows why Bird included the initial state.
+Try erasing the opening zero. The first day still works. On the second day, [`last()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/last.ts#L80-L91) has no value to select and signals `EmptyError`. The empty list shows why Bird included the initial state.
 
-The [RxJS documentation for `reduce`](https://rxjs.dev/api/operators/reduce) describes the connection with `scan` followed by `last`. We can make the seeded case precise. For a pure, total update and an explicit seed, compare the notifications from these two descriptions, one independent run at a time.
+The [RxJS documentation for `reduce`](https://rxjs.dev/api/operators/reduce) describes the connection with `scan` followed by `last`. We can make the seeded case precise. For a pure, total update and an explicit seed that `startWith` treats as data, compare the notifications from these two descriptions, one independent run at a time.
 
 ```ts
 source$.pipe(reduce(step, seed))
@@ -90,6 +107,8 @@ source$.pipe(scan(step, seed), startWith(seed), last())
 ```
 
 Place `startWith(seed)` **after** `scan` in this expression. Putting `startWith(seed)` before `scan` would feed the starting state to the update as an extra input. In the bike example, `minimumSoFar(changes$).pipe(last())` already has the opening zero in the right place.
+
+The numeric seed here is safe. In RxJS 7.8.2, `startWith` treats an object with a callable `schedule` property as a scheduler. If the state itself has that shape, use `scan(step, seed), last(undefined, seed)` to provide the default directly. [ALG-10 tests this exception](https://github.com/hansschenker/rxjs-algebra-of-programming/blob/fe5064da70fcf994f58aaa9022e2815978f887a1/chapters/ALG-10.md#a-version-specific-exception).
 
 Both descriptions wait for normal completion. If the source errors, both forward the error. If the reader leaves before closing, neither delivers a closing value. In the tests, each reader receives the same independent replay on a virtual clock. We compare the notifications and the time the source stays connected. Connecting late to an already shared display is a different experiment. A reader could miss the opening zero.
 
