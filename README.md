@@ -97,6 +97,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [What survives a change of plan?](chapters/motion.md) follows a train symbol, a vehicle and a remote monitor. Run `npm run demo:motion`. Why can a train jump from 40 to 100 when both workflows cancel the same Branch? Release an accelerator between frames, then find out why five position reports produce just two gauge updates. [TypeScript](src/motion.ts) · [Tests](test/motion.test.mjs)
 
+### Combining sources · A companion to Chapter 11
+
+[Who asked for the extra receipt?](chapters/receipts.md) Run `npm run demo:receipts` and add a press before the first total. All three rules print B for CHF 18 at 30 ms. Only one leaves the printer silent the rest of the time. [TypeScript](src/receipts.ts) · [Six runs](src/receipts-demo.ts) · [Tests](test/receipts.test.mjs)
+
 ### When another job arrives · A companion to Chapter 12
 
 [Who decides when the next ticket can be read?](chapters/readiness.md) revisits Vincenzo Chianese’s slow consumer. Two printers finish at the same times. Disconnect them halfway through and only one has read the last ticket. Run `npm run demo:readiness`, then move `share()` across the print operation and count the copies. [TypeScript](src/readiness.ts) · [Tests](test/readiness.test.mjs)

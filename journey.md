@@ -57,6 +57,8 @@ Give four operators the same burst of pointer movements. Predict the first value
 
 A shopping basket has quantity, price and a print button. Which change should recalculate a total, and which should print a receipt? Compare `combineLatest`, `withLatestFrom`, `zip` and `forkJoin`. Change the first arrival and completion of one input to expose hidden assumptions.
 
+[Who asked for the extra receipt?](chapters/receipts.md) is a working companion to this chapter. Add a press before the first total. Three operators now agree at the next press. Which ones printed while nobody touched the button?
+
 ### 12 · When another job arrives
 
 Return to [Chapter 4’s four-policy experiment](chapters/04-first-principles.md#a-three-level-teaching-model). A file upload can overlap, a save must queue, a search can replace a Branch and a second submit may be ignored. Choose among `mergeMap`, `concatMap`, `switchMap` and `exhaustMap` for each case. Limit active uploads and count what remains queued.
