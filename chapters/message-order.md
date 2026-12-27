@@ -1,6 +1,6 @@
 # Can all 100 messages arrive and the conversation still be wrong?
 
-[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [CF-30](#the-structure-of-reactive-values) · [Illustrated timeline](#when-can-ayşe-see-43) · [Run the experiments](#run-the-six-experiments) · [Operators and the four traits](#which-rxjs-operators-support-the-four-traits) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
+[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [CF-30](#the-structure-of-reactive-values) · [Illustrated timeline](#when-can-ayşe-see-43) · [Run the experiments](#run-the-six-experiments) · [Operators and the four traits](#which-rxjs-operators-support-the-four-traits) · [Odersky’s diagram](#what-do-the-arrows-mean) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
 
 *Companion to Chapter 18 · RxJS 7.8.2 · Hans Schenker and ChatGPT (OpenAI), AI co-author*
 
@@ -256,6 +256,80 @@ assert.equal(receipts.length, 100)
 assert.equal(receipts.filter(r => r.total > 1000).length, 80)
 assert.deepEqual(receipts.at(-1), { id: 100, queued: 4800, total: 5000 })
 console.table(receipts.filter(r => [1, 20, 21, 100].includes(r.id)))
+JS
+```
+
+</details>
+
+### What do the arrows mean?
+
+At [3:23 in the opening lecture](https://www.youtube.com/watch?v=fy_QYnoq9XQ&t=203s) of [*Principles of Reactive Programming*](https://www.youtube.com/playlist?list=PLMhMDErmC1TdBMxd3KnRfYiBV2ELvLyxN), Martin Odersky explains how to read the arrows. Handling events helps an application cope with load and failures. All three capabilities help it respond to its users. At [6:33](https://www.youtube.com/watch?v=fy_QYnoq9XQ&t=393s) he adds a qualification. The user may still wait too long. Algorithms and back-pressure matter too.
+
+Compare the two published diagrams. The [September 2013 Manifesto, v1.1, page 2](https://www.reactivemanifesto.org/pdf/the-reactive-manifesto-1.1.pdf#page=2) uses the four terms from the lecture. The [September 2014 Manifesto, v2.0, page 2](https://www.reactivemanifesto.org/pdf/the-reactive-manifesto-2.0.pdf#page=2) puts *Message Driven* at the base and *Elastic* in place of *Scalable*. The [glossary](https://www.reactivemanifesto.org/glossary) helps us ask two more precise questions about our inbox.
+
+- **From event-driven to message-driven.** The phone reports “Back online.” Which source do we observe? Now the inbox asks “History service, send me the texts after D40.” Which recipient can handle that request asynchronously while live texts keep arriving?
+- **From scalable to elastic.** Can additional history workers serve more readers? Who automatically adds those workers when demand rises and releases them when it falls?
+
+#### From one counter to a whole inbox
+
+In [Odersky’s button example](https://www.youtube.com/watch?v=fy_QYnoq9XQ&t=419s), each press changes a counter. At [9:08](https://www.youtube.com/watch?v=fy_QYnoq9XQ&t=548s) he asks how we might compose more complex reactions from simple ones. His proposal gives both events and their handlers first-class status.
+
+Here is our RxJS reading. Give each click a place in a sequence. Give the counting rule a name and pass it to `scan`. Now the counts themselves form a sequence. We can count only accepted clicks by filtering **before** counting, or announce every tenth count by filtering **after** counting. The counting rule stays the same.
+
+Our [inbox](../src/message-order.ts) uses the same idea. Before `scan`, `distinct` removes repeated IDs. Inside `scan`, the function `accept` remembers the gaps in each chat. After `scan`, `concatMap` releases the ready messages in order. **We compose the steps by passing the result of one step to the next.**
+
+The [course outline at 10:23](https://www.youtube.com/watch?v=fy_QYnoq9XQ&t=623s) takes us from Odersky’s functional foundations to Erik Meijer’s Futures and Observables, then to Roland Kuhn’s actors, supervision and distribution. In our inbox, Meijer’s part helps us ask which Branch to retry. Kuhn’s part raises another question. Who looks after the history service when it fails? See [Odersky’s course announcement](https://www.scala-lang.org/blog/2013/08/27/coursera-announcements.html) and [Bonér and Klang on reactive programming and reactive systems](https://www.oreilly.com/radar/reactive-programming-vs-reactive-systems/).
+
+#### What if 100 readers retry together?
+
+The 2014 diagram connects *Elastic* and *Resilient* in both directions. A failed worker leaves fewer workers to serve the same readers. Meanwhile, every reader who retries adds another request. How much extra work arrives at once?
+
+In a separate experiment, give **100 readers** independent copies of Ayşe’s [100-message recovery run](#can-the-group-continue-before-the-retry-starts). Align their virtual clocks. Everyone’s history read fails at 52 ms. Each reader retries once. First give everyone the same 25 ms delay. Then assign ten readers to each delay from 25 through 34 ms.
+
+| Recovery policy | Retry starts | Peak starts in one millisecond | Last reader gets D43 | Everyone gets G2 |
+| --- | --- | ---: | ---: | ---: |
+| Same delay | 77 ms | 100 | 81 ms | 72 ms |
+| Staggered delays | 77–86 ms | 10 | 90 ms | 72 ms |
+
+**The same 100 retries create two very different peaks.** Spreading the starts costs the last reader 9 ms in this model. All readers keep receiving the live group chat while history waits. The simulation fixes the service time for each read and combines independent traces. It measures the demand those readers would generate. To test elasticity, we would also need a service that adjusts capacity and measurements of how long readers wait as load changes.
+
+<details>
+<summary>Reproduce the 100-reader comparison with RxJS 7.8.2</summary>
+
+Run `npm ci` and `npm run build` in the book repository, then paste this into Bash. Each replay has its own virtual clock, its own retry timer and one live source shared by Ayşe and Cem. Closing Ayşe’s connection cancels her pending retry. The comparison keeps all readers connected after the failure.
+
+```bash
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { replay } from './dist/message-order-scenario.js'
+
+const cohort = delayFor => {
+  const starts = new Map()
+  const directTimes = []
+
+  for (let reader = 0; reader < 100; reader++) {
+    const { attempts, ayse } = replay('recovery', delayFor(reader))
+    const [, retryAt] = attempts
+    starts.set(retryAt, (starts.get(retryAt) ?? 0) + 1)
+
+    const shownAt = id => ayse.shown.find(([, name]) => name === id)[0]
+    assert.equal(shownAt('G2'), 72)
+    directTimes.push(shownAt('D43'))
+  }
+
+  return {
+    peakStartsPerMs: Math.max(...starts.values()),
+    firstRetry: Math.min(...starts.keys()),
+    lastRetry: Math.max(...starts.keys()),
+    lastD43: Math.max(...directTimes)
+  }
+}
+
+const together = cohort(() => 25)
+const staggered = cohort(reader => 25 + reader % 10)
+assert.deepEqual(together, { peakStartsPerMs: 100, firstRetry: 77, lastRetry: 77, lastD43: 81 })
+assert.deepEqual(staggered, { peakStartsPerMs: 10, firstRetry: 77, lastRetry: 86, lastD43: 90 })
+console.table({ together, staggered })
 JS
 ```
 
