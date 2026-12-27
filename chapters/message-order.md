@@ -70,6 +70,29 @@ In the [workflow](../src/message-order.ts), each reader connects once to their o
 
 The server supplies stable, globally unique IDs and consecutive positions starting at 1 in each chat. Every gap in this exercise eventually closes. The example keeps IDs and waiting messages in memory. If a gap persists, later messages wait and can be lost when the reader closes or the inputs finish. A real product needs a recovery rule and a durable place to resume.
 
+## What makes the whole system reactive?
+
+At 51 ms, both Ayşe and Cem see group message 1. Now change one thing. At 52 ms, instead of returning direct message 41, the history service fails. When group message 2 arrives at 72 ms, **who sees it?**
+
+Only Cem. In our [RxJS 7.8.2 workflow](../src/message-order.ts), Ayşe’s live input and history input meet at [`merge`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/merge.ts). An unhandled error from either input ends her subscription to both. Cem has his own subscription to the shared live feed. He still sees all 40 group messages.
+
+A gap in the direct chat leaves the group chat free to move. A failed history request can stop both chats for one reader. **We separated the ordering rules by chat. We still share the risk of failure across that reader’s chats.**
+
+The [Reactive Manifesto](https://www.reactivemanifesto.org/) describes four properties of a system. Here is how we would test them in this application.
+
+| Property | Question for the chat application |
+| --- | --- |
+| Responsive | How soon does Ayşe see the group message while her direct chat waits? Our virtual clock checks when the workflow emits. We still need to measure when the phone displays it. |
+| Resilient | If history fails, can Ayşe continue reading live group messages while the application recovers the missing direct messages? The failure experiment exposes a gap here. |
+| Elastic | As traffic rises and falls, does the system automatically add and release processing capacity while keeping response times within the agreed limit? A fixed run of 100 messages cannot answer that. |
+| Message-driven | Can the inbox ask the history service for messages 41 and 42 and continue handling live messages until the service replies? Trace the asynchronous request to its recipient and the reply back to the inbox. |
+
+Two distinctions matter here. [RxJS can deliver values synchronously](https://github.com/ReactiveX/rxjs/blob/7.8.2/docs_app/content/guide/observable.md), so receiving a value alone tells us little about communication between components. A [concurrency limit](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts) can make excess work wait. Who adds capacity when the queue grows and releases it when demand falls? The Manifesto’s [glossary](https://www.reactivemanifesto.org/glossary) explains both distinctions.
+
+**Try the failure experiment.** In a local copy of the [test fixture](../test/message-order.test.mjs), replace the history source with `cold('---#')`. Record Ayşe’s error at the current virtual time and expect the history subscription to close at 52 ms. Compare the two readers at 72 ms. This variation goes beyond the original nine tests.
+
+**Our proposed recovery rule.** Keep Ayşe’s live input connected. Report the history failure, retry only that request with a bounded retry policy, and cancel pending retries if the connection changes. Check that both readers see group message 2 at 72 ms even while recovery is pending. When history returns, check that Ayşe sees 41, 42 and 43 once each in order.
+
 ## Try it with the Construction Engine
 
 Give the [Construction Engine](https://github.com/hansschenker/rxjs-gpt-workplan/blob/main/GOAL.md#definition-of-achieved) the prose and the Reactive BDD separately. Keep the timed expectations aside for independent checking. Can it generate both workflows, explain why the group keeps moving and reject the early display of 43? Then leave the gap policy unspecified and see whether it asks what the reader should see.
