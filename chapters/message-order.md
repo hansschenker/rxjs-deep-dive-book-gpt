@@ -1,6 +1,6 @@
 # Can all 100 messages arrive and the conversation still be wrong?
 
-[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [CF-30](#the-structure-of-reactive-values) · [Illustrated timeline](#when-can-ayşe-see-43) · [Run the experiments](#run-the-six-experiments) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
+[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [CF-30](#the-structure-of-reactive-values) · [Illustrated timeline](#when-can-ayşe-see-43) · [Run the experiments](#run-the-six-experiments) · [Operators and the four traits](#which-rxjs-operators-support-the-four-traits) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
 
 *Companion to Chapter 18 · RxJS 7.8.2 · Hans Schenker and ChatGPT (OpenAI), AI co-author*
 
@@ -194,6 +194,72 @@ The retry belongs to the history Branch. The timer uses the same virtual schedul
 **Try a maintenance change.** Set the retry delay to 5 ms instead of 25 ms. Would you have to edit the ordering function? Find `replay('recovery', 5)` in the tests. The retry starts at 57 ms and D43 appears at 61 ms. G2 keeps its place at 72 ms. We can change the delay and verify its effect independently.
 
 The 21 inbox checks also cover every order of three messages and 100 rotations of the full set of texts. For each message, find the latest first arrival among that message and all earlier positions in its chat. That is the first instant the reader can release it. The tests use this independent calculation to check the ordering function.
+
+### Which RxJS operators support the four traits?
+
+Ayşe sees G2 at 72 ms. The history retry starts at 77 ms. **What kept the group responsive during those five milliseconds?** The inbox could handle live messages independently while history waited. A successful retry explains how Ayşe got the missing texts back later.
+
+The [Reactive Manifesto](https://www.reactivemanifesto.org/) describes properties of a whole system. Here is our teaching map for RxJS 7.8.2. An operator can help with several properties. Its position tells us which work it affects.
+
+| Trait | Operators to explore | What to check |
+| --- | --- | --- |
+| Responsive | `startWith`, [`timeout`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/timeout.ts), `switchMap` | Show “Loading” on subscription, offer a fallback when history is late, or close the previous search when the query changes. How long does the reader wait for useful feedback? |
+| Resilient | [`retry`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/retry.ts), [`catchError`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/catchError.ts) | In [our inbox](../src/message-order.ts), retry only history. If the second read fails, report it and end that Branch with `EMPTY`. Does the group still receive all 40 texts? |
+| Elastic | [`mergeMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeMap.ts) with a limit, `bufferCount`, `bufferTime` | Limit active sends or batch acknowledgements. Which component measures the backlog and automatically adds or releases workers as demand changes? |
+| Message Driven | [`mergeWith`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeWith.ts), `filter`, `map`, `share` | Combine live and history messages, select a chat, translate a reply into an action and share one live connection among current readers. Where does the request cross an asynchronous boundary to reach its recipient? |
+
+**Try moving the recovery step.** Compare `merge(live$, history$.pipe(catchError(() => EMPTY)))` with `merge(live$, history$).pipe(catchError(() => EMPTY))`. For this comparison, omit retries and reporting. When history fails, the first expression keeps listening to live messages. In the second, the combined subscription closes on failure, so the fallback replaces both inputs. The same operator protects a different part of the workflow.
+
+#### When does the clock start?
+
+Try a separate outbox experiment. All 100 messages enter at once. Each send takes 200 ms to acknowledge and then completes. We allow four active sends. Each send has a one-second timeout for its first acknowledgement. Predict how many acknowledgements reach the sender within one second of pressing Send.
+
+| Messages | Wait in queue | Time sending | Total wait |
+| --- | ---: | ---: | ---: |
+| 1–4 | 0 ms | 200 ms | 200 ms |
+| 17–20 | 800 ms | 200 ms | 1,000 ms |
+| 21–24 | 1,000 ms | 200 ms | 1,200 ms |
+| 97–100 | 4,800 ms | 200 ms | 5,000 ms |
+
+**Every send meets its own timeout. Only 20 acknowledgements arrive within the sender’s first second.** [RxJS queues excess inputs](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L52-L71) before starting their Branches. The timeout inside a Branch starts when that Branch opens. To measure the sender’s wait, record arrival before `mergeMap`.
+
+At time zero, four sends started and 96 messages waited. A [back-pressure](https://www.reactivemanifesto.org/glossary#Back-Pressure) protocol would let the receiver ask the sender to slow down. [Elasticity](https://www.reactivemanifesto.org/glossary#Elasticity) would require capacity to adjust automatically. The fixed limit does neither.
+
+<details>
+<summary>Verify the outbox timing with RxJS 7.8.2 and a virtual clock</summary>
+
+Run this in Bash from the book repository root after `npm ci`. One subscription owns the queue. Each timer represents a fresh send. Closing the subscription cancels the active timers and abandons queued work in this simulation.
+
+```bash
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { map, mergeMap, range, timeout, timer } from 'rxjs'
+import { TestScheduler } from 'rxjs/testing'
+
+const clock = new TestScheduler(() => {})
+const receipts = []
+
+clock.run(() => {
+  range(1, 100).pipe(
+    map(id => ({ id, arrived: clock.now() })),
+    mergeMap(({ id, arrived }) => {
+      const started = clock.now()
+      return timer(200, clock).pipe(
+        timeout({ first: 1000, scheduler: clock }),
+        map(() => ({ id, queued: started - arrived, total: clock.now() - arrived }))
+      )
+    }, 4)
+  ).subscribe(receipt => receipts.push(receipt))
+})
+
+assert.equal(receipts.length, 100)
+assert.equal(receipts.filter(r => r.total > 1000).length, 80)
+assert.deepEqual(receipts.at(-1), { id: 100, queued: 4800, total: 5000 })
+console.table(receipts.filter(r => [1, 20, 21, 100].includes(r.id)))
+JS
+```
+
+</details>
 
 ### Essential Statements
 
