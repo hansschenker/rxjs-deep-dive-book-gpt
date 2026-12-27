@@ -93,6 +93,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Pages 33–35 of the reading edition](editions/RxJS-Deep-Dive-Part-I.pdf) · [Typed workflows](src/flattening.ts) · [Six runs](src/flattening-demo.ts) · [Tests](test/flattening.test.mjs)
 
+### Richard Bird and the theory of lists · A companion to Chapter 5
+
+[How far did the bike count fall?](chapters/bird-lists.md) A station opens with eight bikes and closes with ten. How did it lose seven along the way? Derive two `scan` operations from Bird’s minimum segment problem, then decide when to use `reduce`. [TypeScript](src/minimum-segment.ts) · [Tests](test/minimum-segment.test.mjs)
+
 ### Time as an input · A companion to Chapter 10
 
 [What survives a change of plan?](chapters/motion.md) follows a train symbol, a vehicle and a remote monitor. Run `npm run demo:motion`. Why can a train jump from 40 to 100 when both workflows cancel the same Branch? Release an accelerator between frames, then find out why five position reports produce just two gauge updates. [TypeScript](src/motion.ts) · [Tests](test/motion.test.mjs)

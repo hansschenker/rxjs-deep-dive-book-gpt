@@ -27,6 +27,8 @@ One example carries the opening part. A traveller typing Bern sometimes gets Ber
 
 A bicycle station starts with eight bikes. The changes are +3, −2 and +1. The dispatcher needs 11, 9 and 10 as they happen. The accountant needs 10 at closing. Use one update function with `scan` and `reduce`. Ask what happens if the station never closes. This is our entry into functional abstractions of iteration.
 
+[How far did the bike count fall?](chapters/bird-lists.md) follows Richard Bird’s *An Introduction to the Theory of Lists*. Two histories show the same record. One more departure reveals why the dispatcher needs to remember a second number.
+
 ### 6 · Functions, operators and composition
 
 Start with a temperature conversion. Move it from a single value to an array and then to an Observable. Distinguish calling a function, configuring `map` and composing a pipeline. Predict which function runs at construction and which runs for each arrival. Read the type of the whole composition from its pieces.
