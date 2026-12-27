@@ -413,6 +413,74 @@ The first queue holds the query **Bern**. The second holds the **description of 
 
 [RxJS 7.8.2 · mergeMap](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeMap.ts) · [mergeAll](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeAll.ts) · [Where RxJS queues a value](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts)
 
+#### Can B finish before we connect to it?
+
+The [Scala course worksheets](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws4.5RXOperators.sc#L103-L114) lead to a revealing experiment. The [course example](https://github.com/headinthebox/CourseraCodeSamplesReactiveProgramming/blob/312ae41b44f6c4519b8bb1a048a88ee05149c7d0/src/test/scala/coursera/rx/EarthQuakes.scala#L26-L41) takes a sequence of earthquake reports and looks up a place for each one. Each lookup has one eventual outcome, a Future. The reports form an Observable sequence. The function `withCountry` takes another function as an argument. The caller chooses how to combine the Branches, by merging or concatenating them.
+
+Look closely at [where the lookup starts](https://github.com/headinthebox/CourseraCodeSamplesReactiveProgramming/blob/312ae41b44f6c4519b8bb1a048a88ee05149c7d0/src/test/scala/coursera/geocode/Geocode.scala#L20-L39). The code sends the request while mapping the report. Its [adapter](https://github.com/headinthebox/CourseraCodeSamplesReactiveProgramming/blob/312ae41b44f6c4519b8bb1a048a88ee05149c7d0/src/test/scala/coursera/rx/ToObservable.scala#L10-L26) uses an `AsyncSubject` to keep the completed result available to a later subscriber. The [interval example](https://github.com/headinthebox/CourseraCodeSamplesReactiveProgramming/blob/312ae41b44f6c4519b8bb1a048a88ee05149c7d0/src/test/scala/coursera/rx/Nested.scala#L37-L54) works differently. Each interval waits for a subscription before its clock starts.
+
+**Try both timings with our station names.** Keep A at 0 ms and B at 100 ms. A takes 300 ms and B takes 50 ms. These are our RxJS 7.8.2 timings. Cover the last column. When can the reader see Bern?
+
+| When the lookup starts | How we combine replies | B starts | B is ready | What the reader sees |
+| --- | --- | ---: | ---: | --- |
+| When the query arrives | `mergeAll()` | 100 ms | 150 ms | B at 150 ms, A at 300 ms |
+| When the query arrives | `concatAll()` | 100 ms | 150 ms | A then B, both at 300 ms |
+| When its Branch gets a subscriber | `concatAll()` | 300 ms | 350 ms | A at 300 ms, B at 350 ms |
+
+In the middle row, **B finishes 150 ms before we connect to its result**. The subject remembers it. In the final row, `defer` places the start inside the Branch. Now the request itself waits. To check a concurrency limit, record when work starts as well as when the answers appear.
+
+<details>
+<summary>Verify the three timings with a virtual clock</summary>
+
+After `npm ci`, run this in Bash from the book directory. Each run has a fresh clock and one reader. The scheduled jobs stand in for independent requests. Closing a subscription to a subject leaves its scheduled job running. Closing the last run before 300 ms would prevent B from starting because its factory is still waiting.
+
+```bash
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { AsyncSubject, concatAll, defer, map, mergeAll } from 'rxjs'
+import { TestScheduler } from 'rxjs/testing'
+
+const trace = (when, flatten) => {
+  const clock = new TestScheduler(() => {})
+  const starts = [], ready = [], shown = []
+  clock.run(({ cold }) => {
+    const start = id => {
+      starts.push([id, clock.now()])
+      const answer = new AsyncSubject()
+      clock.schedule(() => {
+        ready.push([id, clock.now()])
+        answer.next(id)
+        answer.complete()
+      }, id === 'A' ? 300 : 50)
+      return answer
+    }
+    const branch = id => when === 'arrival' ? start(id) : defer(() => start(id))
+    cold('a 99ms b|', { a: 'A', b: 'B' }).pipe(
+      map(branch), flatten()
+    ).subscribe(id => shown.push([id, clock.now()]))
+  })
+  return { starts, ready, shown }
+}
+
+const eager = trace('arrival', concatAll)
+const delayed = trace('subscription', concatAll)
+const merged = trace('arrival', mergeAll)
+assert.deepEqual(eager.starts, [['A', 0], ['B', 100]])
+assert.deepEqual(eager.ready, [['B', 150], ['A', 300]])
+assert.deepEqual(eager.shown, [['A', 300], ['B', 300]])
+assert.deepEqual(delayed.starts, [['A', 0], ['B', 300]])
+assert.deepEqual(delayed.ready, [['A', 300], ['B', 350]])
+assert.deepEqual(delayed.shown, delayed.ready)
+assert.deepEqual(merged.starts, eager.starts)
+assert.deepEqual(merged.shown, eager.ready)
+console.dir({ eager, delayed, merged }, { depth: null })
+JS
+```
+
+</details>
+
+**One outcome can contain many items.** In the [Wikipedia Suggestions assignment](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/w4/suggestions/src/main/scala/suggestions/gui/WikipediaApi.scala#L18-L32), the result of one successful search is a list. The [adapter](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/w4/suggestions/src/main/scala/suggestions/observablex/ObservableEx.scala#L14-L22) delivers that list as one value. A sequence of search terms gives us repeated opportunities to start a lookup. Compare [one reading and a sequence of readings in the course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/a011f00f5c84cfadb6115cb7f0ba13c9ed9a977b/course-outline.md#level-2--reactive-programming).
+
 ### Level 3 — Reactive Applications
 
 **Choose a policy and give the work an owner.** The traveller needs one current list and a count beside it. Choose the only-latest rule. Return B to 100 ms. This time a reply contains matching stations. Bern has two matches in our example, **Bern** and **Bern Wankdorf**.
