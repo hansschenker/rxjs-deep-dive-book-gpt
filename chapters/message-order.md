@@ -1,6 +1,6 @@
 # Can all 100 messages arrive and the conversation still be wrong?
 
-[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
+[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
 
 *Companion to Chapter 18 · RxJS 7.8.2 · Hans Schenker and ChatGPT (OpenAI), AI co-author*
 
@@ -46,11 +46,28 @@ Scenario: A live message overtakes two missed messages
   Then show nothing new
 ```
 
+## Advanced Acceptance Test 01 — Reactive Messaging
+
+[Open the interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [Follow the course exercise](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/AAT-01.md)
+
+Ali sends 60 direct texts to Ayşe and 40 texts to a group with Ayşe and Cem. That makes **100 unique messages per run**. We check what each recipient sees. Ayşe should see all 100 messages and Cem should see the 40 group messages. A replay adds one arrival on Ayşe’s phone. In the [large-group calculation](https://www.youtube.com/watch?v=-Whkh6WJeTI&t=445s), the speaker uses 100 messages **per second**. Our test uses 100 messages **per run** and a virtual clock.
+
+The simulation opens at **52 ms**. Leave **Direct chat** and **Chat order** selected. Ali’s screen says **43 sent**. Ayşe’s says **41 shown**. The event log already counts **42** for Ayşe. Where did that extra message come from?
+
+<details>
+<summary>Account for the extra message</summary>
+
+The direct chat ends at D41. The group has its own sequence. At 51 ms, both Ayşe and Cem saw its first message, G1. The event log counts both chats, so Ayşe has 41 + 1 and Cem has 1. Ali has sent 43 + 1.
+
+</details>
+
+Switch to **Arrival order** without moving the clock. Find “Take the second one” on Ayşe’s screen. Which train options had she seen when that reply appeared at 50 ms?
+
+Switch back to **Chat order**. History is about to supply one message, D42. Predict how many new bubbles Ayşe will see. Press **Next millisecond** (→) once, then once more. What changed on the second step?
+
 ## Verification
 
-Ali sends 60 direct texts to Ayşe and 40 texts to a group with Ayşe and Cem. We count 100 original texts. We exclude the sender’s own view. Ayşe should see 100 messages and Cem should see 40. A replay adds one arrival on Ayşe’s phone. In the [large-group calculation](https://www.youtube.com/watch?v=-Whkh6WJeTI&t=445s), the speaker uses 100 messages **per second**. Our test uses 100 messages **per run** and a virtual clock.
-
-Before running the code, cover the last two columns. Predict every change to Ayşe’s screen, including when it should stay still.
+Read the arrival column first. Cover the last two columns and reconstruct the updates, including the instants when the screen must stay still.
 
 | Virtual time | Arrives on the phone | Show each ID on first arrival | Show in chat order |
 | ---: | --- | --- | --- |
@@ -60,9 +77,15 @@ Before running the code, cover the last two columns. Predict every change to Ay�
 | 53 ms | Saved direct 42 | 42 | 42, then 43 |
 | 54 ms | Saved direct 43 | No change | No change |
 
-**Both screens pass a check for exactly the right 100 IDs.** The first screen breaks the promise at 50 ms. The second releases 43 at 53 ms, the instant 42 fills the gap. A single waiting list for the whole phone could make a different mistake by delaying the group at 51 ms.
+**Both display rules pass a check for exactly the right 100 IDs.** Arrival order breaks the promise at 50 ms. At 53 ms both policies show 43 direct messages. Read the last three from top to bottom. Arrival order gives **43, 41, 42**. Chat order gives **41, 42, 43** because 42 fills the gap and immediately releases 43. A single waiting list for the whole phone could make a different mistake by delaying the group at 51 ms.
 
-Run `npm ci` once, then `npm test`. For just this experiment, run `npm run build` followed by `node --test test/message-order.test.mjs`. The tests compare the complete timed displays, try all six arrival orders of three messages and check when a replacement connection releases both old inputs.
+Select **111 ms Finish**. The event log counts 100 original messages sent, 100 shown to Ayşe and 40 to Cem. Ayşe received **101 arrivals** because the copy of D43 at 54 ms repeated a known ID. To watch from zero, choose **Scenario guide → Play all 100 messages**. The simulation slows the replay around the reconnect. The times on the messages stay fixed.
+
+> A message can arrive twice, appear once, and still appear too early. Reactive correctness requires the right values, in the right order, at the right time.
+
+[Essential Statement · Reactive messaging](https://github.com/hansschenker/rxjs-cse-glossary/blob/main/ESSENTIAL-STATEMENTS.md#reactive-messaging)
+
+In the book repository, run `npm ci` once, then `npm test`. For just this experiment, run `npm run build` followed by `node --test test/message-order.test.mjs`. The tests compare the complete timed displays, try all six arrival orders of three messages and check when a replacement connection releases both old inputs.
 
 ## What survives a reconnect?
 
@@ -71,6 +94,8 @@ In the [workflow](../src/message-order.ts), each reader connects once to their o
 The server supplies stable, globally unique IDs and consecutive positions starting at 1 in each chat. Every gap in this exercise eventually closes. The example keeps IDs and waiting messages in memory. If a gap persists, later messages wait and can be lost when the reader closes or the inputs finish. A real product needs a recovery rule and a durable place to resume.
 
 ## What makes the whole system reactive?
+
+The browser replay above uses live messages and a successful history request. The next two experiments change the inputs in the book’s local tests.
 
 At 51 ms, both Ayşe and Cem see group message 1. Now change one thing. At 52 ms, instead of returning direct message 41, the history service fails. When group message 2 arrives at 72 ms, **who sees it?**
 
@@ -132,6 +157,8 @@ The cache uses the same IDs and positions as the server. Those shared meanings a
 
 ## Try it with the Construction Engine
 
-Give the [Construction Engine](https://github.com/hansschenker/rxjs-gpt-workplan/blob/main/GOAL.md#definition-of-achieved) the prose and the Reactive BDD separately. Keep the timed expectations aside for independent checking. Can it generate both workflows, explain why the group keeps moving and reject the early display of 43? Then leave the gap policy unspecified and see whether it asks what the reader should see.
+The [full AAT-01 specification](https://github.com/hansschenker/rxjs-cse/blob/main/acceptance/AAT-01.md) also asks what survives a disconnect, when a stored message becomes delivered or read and how the last heartbeat determines last seen. A push notification alone leaves delivery unconfirmed. Reading the same group message can happen at different times for the two recipients.
+
+Give the [Construction Engine](https://github.com/hansschenker/rxjs-cse/blob/main/GOAL.md#definition-of-achieved) the [free-form request](https://github.com/hansschenker/rxjs-whatsapp/blob/main/scenarios/intention.txt) and the [Reactive BDD](https://github.com/hansschenker/rxjs-whatsapp/blob/main/scenarios/AAT-01.feature) in separate runs. Keep the [expected displays](https://github.com/hansschenker/rxjs-whatsapp/blob/main/test/verify-messaging.mjs) out of both inputs. Can the engine generate both workflows, explain why the group keeps moving and reject the early display of 43? Then leave the gap policy unspecified and see whether it asks what the reader should see. The [acceptance plan](https://github.com/hansschenker/rxjs-cse-plan/blob/main/acceptance/AAT-01.md#evidence-for-the-six-checks) describes the evidence needed for each decision.
 
 This is a hand-written reference experiment. Automated construction remains an open test. Our train conversation, timing and display policy are teaching choices. The interview describes a proposed design, and the experiment makes no claim about WhatsApp’s production infrastructure.

@@ -97,7 +97,9 @@ Fuse two pure, value-only projections and check the result. Repeat with an index
 
 Take the sentence “a new edit invalidates a search immediately”. Write a Given–When–Then example before choosing code. Draw a short state table and record an expected subscription interval. Learn what a marble diagram can show and what an output-only assertion misses.
 
-[Can all 100 messages arrive and the conversation still be wrong?](chapters/message-order.md) Try the same chat rule in free text and Reactive BDD. Use a reconnect to expose an error that survives a check of every message ID.
+[Advanced Acceptance Test 01 — Reactive Messaging](chapters/message-order.md#advanced-acceptance-test-01--reactive-messaging) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/)
+
+Predict what Ayşe can read after a reconnect. Change one display rule and find the first instant when the two conversations differ, even though both finish with the same 100 message IDs.
 
 ### 19 · Read and build an operator
 
@@ -114,6 +116,8 @@ A product owner asks us to “keep the latest”. Revisit the two meanings in Ch
 ### 21 · Construct and check a workflow
 
 Use the description to choose candidate operators. Explain why a candidate satisfies each rule. Compare the generated or handwritten workflow with examples specified independently. Introduce the Intention Model, Intention Language and Construction Engine through that one task.
+
+Return to [AAT-01](chapters/message-order.md#try-it-with-the-construction-engine). Submit the same rule separately as free text and Reactive BDD. Which observation would disqualify a generated inbox that displays every ID exactly once?
 
 ### 22 · Observe a running workflow
 

@@ -111,7 +111,11 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 ### Turn a sentence into a test · A companion to Chapter 18
 
-[Can all 100 messages arrive and the conversation still be wrong?](chapters/message-order.md) Ayşe reconnects and sees message 43 before 41 and 42. Compare two inboxes that show exactly the same 100 messages. When is it safe to show 43, and why can a group chat continue in the meantime? [TypeScript](src/message-order.ts) · [Tests](test/message-order.test.mjs)
+**[Advanced Acceptance Test 01 — Reactive Messaging](chapters/message-order.md#advanced-acceptance-test-01--reactive-messaging)** · [Open the interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/)
+
+[Can all 100 messages arrive and the conversation still be wrong?](chapters/message-order.md) At 52 ms, Ali has sent “Take the second one.” Ayşe has seen only the first train option. Compare **Chat order** with **Arrival order**, then step forward one millisecond. Both screens now count 43 direct messages. Which one makes sense?
+
+[TypeScript](src/message-order.ts) · [Book tests](test/message-order.test.mjs) · [Course exercise](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/AAT-01.md)
 
 ## How the book and course fit together
 
