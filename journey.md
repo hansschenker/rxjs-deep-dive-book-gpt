@@ -97,6 +97,8 @@ Fuse two pure, value-only projections and check the result. Repeat with an index
 
 Take the sentence “a new edit invalidates a search immediately”. Write a Given–When–Then example before choosing code. Draw a short state table and record an expected subscription interval. Learn what a marble diagram can show and what an output-only assertion misses.
 
+[Can all 100 messages arrive and the conversation still be wrong?](chapters/message-order.md) Try the same chat rule in free text and Reactive BDD. Use a reconnect to expose an error that survives a check of every message ID.
+
 ### 19 · Read and build an operator
 
 Follow one operator through its contract, source and tests. Trace what it remembers and when it releases resources. Give a commonly repeated composition a domain name. Compare a standard implementation and a functional teaching implementation against the same expectations.

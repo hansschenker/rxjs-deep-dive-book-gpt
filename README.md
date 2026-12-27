@@ -109,6 +109,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [What can the next operator tell apart?](chapters/algebra.md) The desk display shows A at 30 ms in both runs. How can moving `take(1)` past a delay change what a second display sees? Run `npm run demo:algebra` to test a lesson from CSP about safe substitution. [TypeScript](src/algebra.ts) · [Four runs](src/algebra-demo.ts) · [Tests](test/algebra.test.mjs)
 
+### Turn a sentence into a test · A companion to Chapter 18
+
+[Can all 100 messages arrive and the conversation still be wrong?](chapters/message-order.md) Ayşe reconnects and sees message 43 before 41 and 42. Compare two inboxes that show exactly the same 100 messages. When is it safe to show 43, and why can a group chat continue in the meantime? [TypeScript](src/message-order.ts) · [Tests](test/message-order.test.mjs)
+
 ## How the book and course fit together
 
 The book holds the explanations, evidence, figures and executable examples. The [video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt) turns those examples into spoken questions, screen demonstrations and pauses for predictions. The [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox) provides a place to explore alternative operators independently.

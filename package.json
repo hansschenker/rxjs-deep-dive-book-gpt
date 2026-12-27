@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json",
-    "test": "npm run build && node --test test/algebra.test.mjs test/coordination.test.mjs test/flattening.test.mjs test/motion.test.mjs test/pagination.test.mjs test/podcast.test.mjs test/readiness.test.mjs test/receipts.test.mjs test/station-search.test.mjs test/station-sources.test.mjs",
+    "test": "npm run build && node --test test/algebra.test.mjs test/coordination.test.mjs test/flattening.test.mjs test/message-order.test.mjs test/motion.test.mjs test/pagination.test.mjs test/podcast.test.mjs test/readiness.test.mjs test/receipts.test.mjs test/station-search.test.mjs test/station-sources.test.mjs",
     "demo": "npm run build && node dist/demo.js",
     "demo:algebra": "npm run build && node dist/algebra-demo.js",
     "demo:coordination": "npm run build && node dist/coordination-demo.js",
