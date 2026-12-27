@@ -432,7 +432,7 @@ In the middle row, **B finishes 150 ms before we connect to its result**. The su
 <details>
 <summary>Verify the three timings with a virtual clock</summary>
 
-After `npm ci`, run this in Bash from the book directory. Each run has a fresh clock and one reader. The scheduled jobs stand in for independent requests. Closing a subscription to a subject leaves its scheduled job running. Closing the last run before 300 ms would prevent B from starting because its factory is still waiting.
+After `npm ci`, run this in Bash from the book directory. Each run has a fresh clock and one reader. The scheduled jobs stand in for independent requests. Closing a subscription to a subject leaves its scheduled job running. For the final two checks, close the reader at 120 ms. In the middle row both requests still finish. In the bottom row B never starts because its factory is still waiting.
 
 ```bash
 node --input-type=module <<'JS'
@@ -440,7 +440,7 @@ import assert from 'node:assert/strict'
 import { AsyncSubject, concatAll, defer, map, mergeAll } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 
-const trace = (when, flatten) => {
+const trace = (when, flatten, closeAt) => {
   const clock = new TestScheduler(() => {})
   const starts = [], ready = [], shown = []
   clock.run(({ cold }) => {
@@ -455,9 +455,10 @@ const trace = (when, flatten) => {
       return answer
     }
     const branch = id => when === 'arrival' ? start(id) : defer(() => start(id))
-    cold('a 99ms b|', { a: 'A', b: 'B' }).pipe(
+    const reader = cold('a 99ms b|', { a: 'A', b: 'B' }).pipe(
       map(branch), flatten()
     ).subscribe(id => shown.push([id, clock.now()]))
+    if (closeAt != null) clock.schedule(() => reader.unsubscribe(), closeAt)
   })
   return { starts, ready, shown }
 }
@@ -473,6 +474,10 @@ assert.deepEqual(delayed.ready, [['A', 300], ['B', 350]])
 assert.deepEqual(delayed.shown, delayed.ready)
 assert.deepEqual(merged.starts, eager.starts)
 assert.deepEqual(merged.shown, eager.ready)
+const closedEarly = trace('arrival', concatAll, 120)
+assert.deepEqual(closedEarly.ready, eager.ready)
+assert.deepEqual(closedEarly.shown, [])
+assert.deepEqual(trace('subscription', concatAll, 120).starts, [['A', 0]])
 console.dir({ eager, delayed, merged }, { depth: null })
 JS
 ```
