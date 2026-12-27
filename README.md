@@ -117,6 +117,14 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [TypeScript](src/message-order.ts) · [Book tests](test/message-order.test.mjs) · [Course exercise](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/AAT-01.md)
 
+### CF-30 · The Structure of Reactive Values
+
+[Read the Chapter 18 companion](chapters/message-order.md#the-structure-of-reactive-values) · [Open the illustrated timeline](figures/CF-30-timeline.svg) · [Follow the course lesson](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/CF-30.md)
+
+Ayşe’s history request fails at 52 ms. Can she read the next group message before the retry even starts? Run `npm run demo:cf30` to compare [six WhatsApp-style experiments](chapters/message-order.md#run-the-six-experiments), each with 100 unique texts. Give the phone a cached copy of message 42, then try a second failed read. Which run completes with only 80 texts visible?
+
+[Scenario](src/message-order-scenario.ts) · [Demo](src/message-order-demo.ts) · [21 checks](test/message-order.test.mjs) · [Download the offline Inbox Lab](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/raw/refs/heads/main/labs/CF-30/Inbox-Lab.html)
+
 ## How the book and course fit together
 
 The book holds the explanations, evidence, figures and executable examples. The [video course](https://github.com/hansschenker/rxjs-deep-dive-course-gpt) turns those examples into spoken questions, screen demonstrations and pauses for predictions. The [Operator Toolbox](https://github.com/hansschenker/rxjs-operator-toolbox) provides a place to explore alternative operators independently.

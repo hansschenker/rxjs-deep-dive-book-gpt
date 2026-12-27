@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1440" height="1020" viewBox="0 0 1440 1020" role="img" aria-labelledby="title desc"
+     lang="en" font-family="Arial, Liberation Sans, sans-serif" fill="#112740">
+  <title id="title">CF-30 · When can Ayşe see message 43?</title>
+  <desc id="desc">Four runs with 100 unique messages each. In every run, direct message 43 arrives at 50 ms and Ayşe sees group message 1 at 51 ms. Waiting for direct messages 41 and 42 lets her see 43 at 53 ms, or at 52 ms with a cached copy of 42. An unhandled history error at 52 ms closes her inbox before she sees 43 or group message 2. When recovery is confined to history, she sees group message 2 at 72 ms. A retry starts at 77 ms and she sees 43 at 81 ms. Cem sees group message 2 in every run. Columns represent selected virtual times with unequal intervals.</desc>
+  <defs>
+    <g id="arrives">
+      <circle r="31" fill="#fff" stroke="#435c73" stroke-width="3"/>
+      <text y="10" text-anchor="middle" font-size="29" font-weight="700" fill="#435c73">43</text>
+    </g>
+    <g id="visible">
+      <circle r="34" fill="#007269"/>
+      <text y="11" text-anchor="middle" font-size="31" font-weight="700" fill="#fff">43</text>
+    </g>
+    <g id="group">
+      <rect x="-36" y="-26" width="72" height="52" rx="9" fill="#e1efff" stroke="#7199c2" stroke-width="2"/>
+    </g>
+    <g id="start">
+      <use xlink:href="#arrives" x="462"/>
+      <use xlink:href="#group" x="574"/>
+      <text x="574" y="10" text-anchor="middle" font-size="28" font-weight="700" fill="#154e80">G1</text>
+    </g>
+    <g id="second">
+      <use xlink:href="#group" x="969"/>
+      <text x="969" y="10" text-anchor="middle" font-size="28" font-weight="700" fill="#154e80">G2</text>
+    </g>
+  </defs>
+
+  <rect width="1440" height="1020" fill="#f1f6fa"/>
+  <rect width="1440" height="9" fill="#007269"/>
+  <text x="64" y="60" font-size="25" font-weight="700" fill="#007269">CF-30  /  100 MESSAGES PER RUN</text>
+  <text x="1376" y="60" text-anchor="end" font-size="24" font-weight="700" fill="#435c73">RxJS 7.8.2</text>
+  <text x="62" y="126" font-size="53" font-weight="700">When can Ayşe see message 43?</text>
+  <text x="64" y="174" font-size="30" fill="#435c73">Her phone receives 43 at 50 ms. Her direct chat must show 41 and 42 first.</text>
+
+  <g transform="translate(0 240)" font-size="27" font-weight="700">
+    <use xlink:href="#arrives" x="96"/>
+    <text x="144" y="9">Phone receives 43</text>
+    <use xlink:href="#visible" x="477"/>
+    <text x="527" y="9">Ayşe sees 43</text>
+    <use xlink:href="#group" x="817"/>
+    <text x="817" y="10" text-anchor="middle" fill="#154e80">G1</text>
+    <text x="872" y="9">Ayşe sees a group message</text>
+  </g>
+
+  <!-- Columns show selected instants on a virtual clock. -->
+  <rect x="64" y="303" width="1312" height="545" rx="20" fill="#fff" stroke="#cbd9e3" stroke-width="2"/>
+  <g font-size="27" font-weight="700" fill="#435c73">
+    <text x="96" y="352">Selected times (ms)</text>
+    <g text-anchor="middle" font-size="30">
+      <text x="462" y="352">50</text>
+      <text x="574" y="352">51</text>
+      <text x="686" y="352">52</text>
+      <text x="798" y="352">53</text>
+      <text x="969" y="352">72</text>
+      <text x="1130" y="352">77</text>
+      <text x="1291" y="352">81</text>
+    </g>
+  </g>
+  <path d="M91 376H1349M91 492H1349M91 608H1349M91 724H1349" stroke="#d7e2ea" stroke-width="2"/>
+  <path d="M462 377V824M574 377V824M686 377V824M798 377V824M969 377V824M1130 377V824M1291 377V824"
+        stroke="#e0e8ee" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <g transform="translate(0 434)">
+    <text x="96" y="-6" font-size="30" font-weight="700">Ordered inbox</text>
+    <text x="96" y="30" font-size="25" fill="#435c73">41 at 52 ms, 42 at 53 ms</text>
+    <path d="M462 0H969" stroke="#9cb2c5" stroke-width="4"/>
+    <use xlink:href="#start"/>
+    <use xlink:href="#visible" x="798"/>
+    <use xlink:href="#second"/>
+  </g>
+
+  <g transform="translate(0 550)">
+    <text x="96" y="-6" font-size="30" font-weight="700">With a local cache</text>
+    <text x="96" y="30" font-size="25" fill="#435c73">42 at 49 ms, 41 at 52 ms</text>
+    <path d="M462 0H969" stroke="#9cb2c5" stroke-width="4"/>
+    <use xlink:href="#start"/>
+    <use xlink:href="#visible" x="686"/>
+    <use xlink:href="#second"/>
+  </g>
+
+  <g transform="translate(0 666)">
+    <text x="96" y="-6" font-size="30" font-weight="700">Unhandled error</text>
+    <text x="96" y="30" font-size="25" fill="#435c73">History fails at 52 ms</text>
+    <path d="M462 0H686" stroke="#9cb2c5" stroke-width="4"/>
+    <use xlink:href="#start"/>
+    <circle cx="686" r="28" fill="#fce9ee"/>
+    <path d="M674 -12L698 12M674 12L698 -12" stroke="#aa1646" stroke-width="6" stroke-linecap="round"/>
+    <text x="731" y="9" font-size="27" font-weight="700" fill="#a11643">Inbox closes before Ayşe sees 43 or G2.</text>
+  </g>
+
+  <g transform="translate(0 782)">
+    <text x="96" y="-6" font-size="30" font-weight="700">Retry history only</text>
+    <text x="96" y="30" font-size="25" fill="#435c73">History fails at 52 ms</text>
+    <path d="M462 0H1291" stroke="#9cb2c5" stroke-width="4"/>
+    <use xlink:href="#start"/>
+    <rect x="642" y="-24" width="88" height="48" rx="9" fill="#fce9ee"/>
+    <text x="686" y="9" text-anchor="middle" font-size="25" font-weight="700" fill="#a11643">Error</text>
+    <use xlink:href="#second"/>
+    <rect x="1076" y="-24" width="108" height="48" rx="9" fill="#edf3f7"/>
+    <text x="1130" y="9" text-anchor="middle" font-size="25" font-weight="700">Retry</text>
+    <use xlink:href="#visible" x="1291"/>
+  </g>
+
+  <rect x="64" y="872" width="1312" height="120" rx="18" fill="#112740"/>
+  <text x="96" y="920" font-size="30" font-weight="700" fill="#fff">Cem sees group message 2 at <tspan fill="#87e4d7">72 ms</tspan> in all four runs.</text>
+  <text x="96" y="963" font-size="27" fill="#edf4fa">Ayşe can keep reading the group chat while her phone waits to retry the history request.</text>
+</svg>

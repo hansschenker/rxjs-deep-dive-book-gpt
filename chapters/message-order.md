@@ -1,6 +1,6 @@
 # Can all 100 messages arrive and the conversation still be wrong?
 
-[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
+[Book](../README.md) · [Chapter 18 plan](../journey.md#18--turn-a-sentence-into-a-test) · [Interactive WhatsApp simulation](https://netxpert.ch/rxjs-whatsapp/) · [CF-30](#the-structure-of-reactive-values) · [Illustrated timeline](#when-can-ayşe-see-43) · [Run the experiments](#run-the-six-experiments) · [TypeScript](../src/message-order.ts) · [Tests](../test/message-order.test.mjs)
 
 *Companion to Chapter 18 · RxJS 7.8.2 · Hans Schenker and ChatGPT (OpenAI), AI co-author*
 
@@ -67,7 +67,7 @@ Switch back to **Chat order**. History is about to supply one message, D42. Pred
 
 ## Verification
 
-Read the arrival column first. Cover the last two columns and reconstruct the updates, including the instants when the screen must stay still.
+Ayşe disconnects at 45 ms. She misses messages 41 and 42 at 46 and 47 ms. At 49 ms she reconnects and requests the missed texts. Read the arrival column first. Cover the last two columns and reconstruct the updates, including the instants when the screen must stay still.
 
 | Virtual time | Arrives on the phone | Show each ID on first arrival | Show in chat order |
 | ---: | --- | --- | --- |
@@ -85,17 +85,17 @@ Select **111 ms Finish**. The event log counts 100 original messages sent, 100 s
 
 [Essential Statement · Reactive messaging](https://github.com/hansschenker/rxjs-cse-glossary/blob/main/ESSENTIAL-STATEMENTS.md#reactive-messaging)
 
-In the book repository, run `npm ci` once, then `npm test`. For just this experiment, run `npm run build` followed by `node --test test/message-order.test.mjs`. The tests compare the complete timed displays, try all six arrival orders of three messages and check when a replacement connection releases both old inputs.
+Keep those five moments in mind. In [the six experiments](#run-the-six-experiments) we will change one assumption at a time and follow both readers to the end of each run.
 
 ## What survives a reconnect?
 
-In the [workflow](../src/message-order.ts), each reader connects once to their own inbox. The test supplies a shared live feed filtered for each reader and a separate history input. A new connection replaces both previous inputs with `switchMap`. An explicit disconnect closes them. Within a connection, `merge` accepts live and saved messages together. The reader’s `distinct` and `scan` sit **outside** that changing connection, so remembered IDs, waiting messages and the next position in each chat survive a reconnect. Closing the reader’s subscription releases that state.
+In the [workflow](../src/message-order.ts), each reader connects once to their own inbox. The [scenario](../src/message-order-scenario.ts) supplies a shared live feed filtered for each reader and a separate history input. A new connection replaces both previous inputs with `switchMap`. An explicit disconnect closes them. Within a connection, `merge` accepts live and saved messages together. The reader’s `distinct` and `scan` sit **outside** that changing connection, so remembered IDs, waiting messages and the next position in each chat survive a reconnect. Closing the reader’s subscription releases that state.
 
-The server supplies stable, globally unique IDs and consecutive positions starting at 1 in each chat. Every gap in this exercise eventually closes. The example keeps IDs and waiting messages in memory. If a gap persists, later messages wait and can be lost when the reader closes or the inputs finish. A real product needs a recovery rule and a durable place to resume.
+The server supplies stable, globally unique IDs and consecutive positions starting at 1 in each chat. In the successful run, every gap eventually closes. The example keeps IDs and waiting messages in memory. If a gap persists, later messages wait and can be lost when the reader closes or the inputs finish. A real product needs a recovery rule and a durable place to resume.
 
 ## What makes the whole system reactive?
 
-The browser replay above uses live messages and a successful history request. The next two experiments change the inputs in the book’s local tests.
+The online AAT-01 simulation compares two display rules with a successful history request. The [six CF-30 runs](#run-the-six-experiments) start with those two rules, then change what the history input supplies. Try them in the book’s TypeScript demo or the offline Inbox Lab.
 
 At 51 ms, both Ayşe and Cem see group message 1. Now change one thing. At 52 ms, instead of returning direct message 41, the history service fails. When group message 2 arrives at 72 ms, **who sees it?**
 
@@ -114,13 +114,9 @@ The [Reactive Manifesto](https://www.reactivemanifesto.org/) describes four prop
 
 Two distinctions matter here. [RxJS can deliver values synchronously](https://github.com/ReactiveX/rxjs/blob/7.8.2/docs_app/content/guide/observable.md), so receiving a value alone tells us little about communication between components. A [concurrency limit](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts) can make excess work wait. Who adds capacity when the queue grows and releases it when demand falls? The Manifesto’s [glossary](https://www.reactivemanifesto.org/glossary) explains both distinctions.
 
-**Try the failure experiment.** In a local copy of the [test fixture](../test/message-order.test.mjs), replace the history source with `cold('---#')`. Record Ayşe’s error at the current virtual time and expect the history subscription to close at 52 ms. Compare the two readers at 72 ms. This variation goes beyond the original nine tests.
+## The Structure of Reactive Values
 
-**Our proposed recovery rule.** Keep Ayşe’s live input connected. Report the history failure, retry only that request with a bounded retry policy, and cancel pending retries if the connection changes. Check that both readers see group message 2 at 72 ms even while recovery is pending. When history returns, check that Ayşe sees 41, 42 and 43 once each in order.
-
-## The structure of Reactive values
-
-What would we have to change if Ayşe’s phone already held a copy of message 42?
+[CF-30 — The Structure of Reactive Values](https://github.com/hansschenker/rxjs-cf/blob/39783dcddd016f76ffef7d701bdf76e37bb33079/docs/CF-30.md) asks what should keep working when a request for missing messages fails. Ayşe wants to keep reading her group chat. The developer wants to fix the history request without changing how either conversation is ordered.
 
 In [*Reactive Design Patterns*](https://www.manning.com/books/reactive-design-patterns), Roland Kuhn, Brian Hanafee and Jamie Allen group the four properties we just explored into three levels. They add two benefits of modular design, maintainability and extensibility. See [Chapter 1, Figure 1.1, page 4](https://manning-content.s3.amazonaws.com/download/a/5fd88a7-bdec-499b-91d4-b4706d0b7fb7/SampleCh01.pdf#page=5). Here is how we read those levels in our inbox.
 
@@ -130,35 +126,87 @@ In [*Reactive Design Patterns*](https://www.manning.com/books/reactive-design-pa
 | Means | Elastic, resilient | How do we adapt capacity as traffic changes and keep a failure in one service from interrupting the others? |
 | Form | Message-driven | Which component receives a request for missing messages? What can the inbox do while it waits for the reply? |
 
-**Maintainable.** Suppose we change how long to wait before retrying a failed history request. Can we make that change in the history input and leave the rule for displaying 41, 42 and 43 alone? This is a design question for the proposed recovery policy.
+Read the table from the bottom up. The inbox can ask for missing texts and continue to receive live messages. If it can also contain a failed request, Ayşe can still read the group. Here *value* means a benefit to a person. In the RxJS workflow a *value* can be a single text.
 
-**Extensible.** We tried adding a third source. At reconnection, a simulated local cache supplies 42 at 49 ms. Live message 43 arrives at 50 ms. The group still moves at 51 ms. When history supplies 41 at 52 ms, what can Ayşe read?
+### When can Ayşe see 43?
 
-| Run | Direct messages shown at 52 ms | At 53 ms | At 54 ms |
-| --- | --- | --- | --- |
-| Live and history | 41 | 42, then 43 | No change |
-| Live, history and cache | 41, 42, then 43 | No change | No change |
+In the timeline, D means direct and G means group. Give Ayşe’s phone one extra piece of information. A local cache has retained D42 with its original ID and position. The cache supplies it at 49 ms, before D43 arrives. At 51 ms the group is already moving. Cover the timeline and predict what Ayşe can read at 52 ms.
 
-The cache gave the **same rule** enough information to act one tick earlier. History later repeated 42 and 43. Ayşe received 102 arrivals and saw 100 unique messages. Cem still saw 40. Neither the duplicate check nor the ordering function changed.
+![Four of the six runs. The phone receives D43 at 50 ms. Ayşe sees it at 53 ms in order, at 52 ms with a cache, never after an unhandled history error, or at 81 ms after retrying only history.](../figures/CF-30-timeline.svg)
 
-To reproduce this variation, make a local copy of the [experiment](../test/message-order.test.mjs). Import `merge` from `rxjs`. In `replay`, define `cache$` alongside `history$` and change the replacement connection `b` as shown below. Compare the ordered run with the second row above, adjusting its arrival count to 102 and moving the expected displays of 42 and 43 to 52 ms.
+[Open the full-size timeline](../figures/CF-30-timeline.svg). The columns mark selected instants on a virtual clock. Follow the open circle for arrival and the filled one for display.
+
+**The cache changes what the inbox knows.** When history supplies D41 at 52 ms, D42 and D43 are already waiting. The reader sees all three in order. History repeats D42 and D43 at 53 and 54 ms. Neither copy appears again. The phone received 102 arrivals and displayed 100 texts. We added a source without changing the ordering rule. That is a concrete example of extensibility.
+
+### Can the group continue before the retry starts?
+
+Remove the cache. Let the history request fail again at 52 ms. This time the inbox reports the failure and schedules one more read after 25 ms. The live connection stays open. Write down which reader you expect to see G2 at 72 ms.
+
+**Both readers see it.** The second request has yet to start. It begins at 77 ms, five milliseconds after G2. Isolating the failure kept the group responsive. The later success of the retry answers a different question about the missing direct texts.
+
+| Virtual time | History | What changes for Ayşe? |
+| ---: | --- | --- |
+| 52 ms | First read fails | Her live feed stays connected. |
+| 55–71 ms | Waiting to retry | D44 through D60 join D43 behind the gap. |
+| 72 ms | Still waiting | She sees G2 at the same time as Cem. |
+| 77 ms | A second read starts | She can still receive live group texts. |
+| 80 ms | D41 arrives | She sees the first train option. |
+| 81 ms | D42 arrives | She sees D42 through D60 in order, 19 texts together. |
+| 82 ms | D43 returns again | No new direct text appears. |
+
+Now let the second read fail at 80 ms. The application reports that history is unavailable and ends only that input. All 40 group texts still reach Ayşe. Her direct chat ends at D40. Two direct texts never arrived and 18 were waiting behind them. At 111 ms her inbox completes normally with **80 visible texts**.
+
+**Completion tells us the input has ended.** To know whether the conversation is complete, we also need evidence that every position was filled. What should the application tell Ayşe about the missing 20 texts? When the reader closes, the waiting list in this example disappears. A real inbox needs a durable way to resume.
+
+### Run the six experiments
+
+Use Node.js 22 or later from the book repository root. The [demo](../src/message-order-demo.ts) and [tests](../test/message-order.test.mjs) run locally with RxJS 7.8.2. For the browser version, [download the course Inbox Lab](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/raw/refs/heads/main/labs/CF-30/Inbox-Lab.html) and open it offline.
+
+```bash
+npm ci
+npm run demo:cf30
+npm run test:cf30
+```
+
+Read each row as a fresh run of **100 unique messages**. The table counts what reached Ayşe’s inbox and what that inbox displayed. Cem sees G2 at 72 ms and all 40 group texts in every run.
+
+| Run | Arrivals | Visible | D43 | G2 | End |
+| --- | ---: | ---: | --- | --- | --- |
+| First arrival | 101 | 100 | 50 ms, too early | 72 ms | Complete at 111 ms |
+| Ordered | 101 | 100 | 53 ms | 72 ms | Complete at 111 ms |
+| Cache | 102 | 100 | 52 ms | 72 ms | Complete at 111 ms |
+| Unhandled error | 42 | 41 | Never | Never | Error at 52 ms |
+| Retry history | 101 | 100 | 81 ms | 72 ms | Complete at 111 ms |
+| Retry fails | 98 | 80 | Never | 72 ms | Complete at 111 ms |
+
+The [scenario](../src/message-order-scenario.ts) chooses how to supply history. The [inbox](../src/message-order.ts) can keep using the same function to decide which messages are ready.
 
 ```ts
-const cache$ = cold('(x|)', { x: direct(42) })
-
-// Inside the connections fixture, use this value for b.
-const replacement = {
-  live$: inbox$,
-  history$: merge(cache$, history$).pipe(tap(count))
+const historyFor = (run: Run) => {
+  if (run === 'cache') return merge(of(direct(42)), request$)
+  if (run === 'recovery' || run === 'exhausted') return recoverHistory(request$, waitMs, clock, report)
+  return request$
 }
 ```
 
-The cache uses the same IDs and positions as the server. Those shared meanings are what let us add a source without teaching the ordering function where a message came from.
+The retry belongs to the history Branch. The timer uses the same virtual scheduler as the live texts. Replacing a connection or closing the reader cancels a pending timer or a read in progress. The shared live source continues to serve Cem.
+
+**Try a maintenance change.** Set the retry delay to 5 ms instead of 25 ms. Would you have to edit the ordering function? Find `replay('recovery', 5)` in the tests. The retry starts at 57 ms and D43 appears at 61 ms. G2 keeps its place at 72 ms. We can change the delay and verify its effect independently.
+
+The 21 inbox checks also cover every order of three messages and 100 rotations of the full set of texts. For each message, find the latest first arrival among that message and all earlier positions in its chat. That is the first instant the reader can release it. The tests use this independent calculation to check the ordering function.
+
+### Essential Statements
+
+> **Reactive Computation determines how a system reacts. Reactive Architecture determines whether it remains responsive when circumstances change. RxJS provides the language for expressing these reactions.**
+
+> **Message-driven communication gives a Reactive System its form. Elasticity and resilience provide the means to preserve responsiveness. Responsiveness creates value for users. Maintainability and extensibility create value for developers.**
+
+[Statements 213–214 in the glossary](https://github.com/hansschenker/rxjs-cse-glossary/blob/9b0ba2da31ef85688eb5388a3a4c7fdffb2d0bfd/ESSENTIAL-STATEMENTS.md#the-structure-of-reactive-values) · [CF-30 course lesson](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/CF-30.md) · [Original 100-message WhatsApp exercise](https://github.com/hansschenker/rxjs-whatsapp/tree/e2052219895676797215e34a7810d9fc363d4479)
 
 ## Try it with the Construction Engine
 
 The [full AAT-01 specification](https://github.com/hansschenker/rxjs-cse/blob/main/acceptance/AAT-01.md) also asks what survives a disconnect, when a stored message becomes delivered or read and how the last heartbeat determines last seen. A push notification alone leaves delivery unconfirmed. Reading the same group message can happen at different times for the two recipients.
 
-Give the [Construction Engine](https://github.com/hansschenker/rxjs-cse/blob/main/GOAL.md#definition-of-achieved) the [free-form request](https://github.com/hansschenker/rxjs-whatsapp/blob/main/scenarios/intention.txt) and the [Reactive BDD](https://github.com/hansschenker/rxjs-whatsapp/blob/main/scenarios/AAT-01.feature) in separate runs. Keep the [expected displays](https://github.com/hansschenker/rxjs-whatsapp/blob/main/test/verify-messaging.mjs) out of both inputs. Can the engine generate both workflows, explain why the group keeps moving and reject the early display of 43? Then leave the gap policy unspecified and see whether it asks what the reader should see. The [acceptance plan](https://github.com/hansschenker/rxjs-cse-plan/blob/main/acceptance/AAT-01.md#evidence-for-the-six-checks) describes the evidence needed for each decision.
+Give the [Construction Engine](https://github.com/hansschenker/rxjs-cse/blob/main/GOAL.md#definition-of-achieved) the [free-form request](https://github.com/hansschenker/rxjs-whatsapp/blob/main/scenarios/intention.txt) and the [Reactive BDD](https://github.com/hansschenker/rxjs-whatsapp/blob/main/scenarios/AAT-01.feature) in separate runs. Keep the [expected displays](https://github.com/hansschenker/rxjs-whatsapp/blob/main/test/verify-messaging.mjs) out of both inputs. Can the engine generate the ordered inbox from either description, explain why the group keeps moving and reject the early display of 43? Then leave the gap policy unspecified and see whether it asks what the reader should see. The [acceptance plan](https://github.com/hansschenker/rxjs-cse-plan/blob/main/acceptance/AAT-01.md#evidence-for-the-six-checks) describes the evidence needed for each decision.
 
 This is a hand-written reference experiment. Automated construction remains an open test. Our train conversation, timing and display policy are teaching choices. The interview describes a proposed design, and the experiment makes no claim about WhatsApp’s production infrastructure.

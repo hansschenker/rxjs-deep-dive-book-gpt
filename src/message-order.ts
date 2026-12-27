@@ -1,4 +1,8 @@
-import { EMPTY, concatMap, distinct, merge, scan, switchMap, type Observable } from 'rxjs'
+// CF-30 · One subscription owns one reader's memory across connection changes.
+import {
+  EMPTY, catchError, concatMap, distinct, merge, retry, scan, switchMap, timer,
+  type Observable, type SchedulerLike
+} from 'rxjs'
 
 type Chat = 'direct' | 'group'
 export type Message = Readonly<{ chat: Chat, id: string, position: number }>
@@ -46,3 +50,26 @@ export const displayInOrder = (connections$: Observable<Connection | null>) =>
     scan(accept, initial),
     concatMap(inbox => inbox.ready)
   )
+
+export type HistoryIssue = Readonly<{ status: 'retrying' | 'unavailable', cause: unknown }>
+
+// Only a fresh subscription to the history source repeats the read.
+// The owner can cancel the wait or the in-flight read by replacing the connection.
+export const recoverHistory = (
+  history$: Observable<Message>,
+  waitMs: number,
+  clock: SchedulerLike,
+  report: (issue: HistoryIssue) => void
+) => history$.pipe(
+  retry({
+    count: 1,
+    delay: cause => {
+      report({ status: 'retrying', cause })
+      return timer(waitMs, clock)
+    }
+  }),
+  catchError(cause => {
+    report({ status: 'unavailable', cause })
+    return EMPTY
+  })
+)

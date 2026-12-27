@@ -101,6 +101,8 @@ Take the sentence “a new edit invalidates a search immediately”. Write a Giv
 
 Predict what Ayşe can read after a reconnect. Change one display rule and find the first instant when the two conversations differ, even though both finish with the same 100 message IDs.
 
+[CF-30 · The Structure of Reactive Values](chapters/message-order.md#the-structure-of-reactive-values) returns to the two chats. Use the [illustrated timeline](figures/CF-30-timeline.svg) to predict who sees the next group text during a failure. Run [six experiments](chapters/message-order.md#run-the-six-experiments) and decide what each one tells us about responsiveness, resilience and changing a design.
+
 ### 19 · Read and build an operator
 
 Follow one operator through its contract, source and tests. Trace what it remembers and when it releases resources. Give a commonly repeated composition a domain name. Compare a standard implementation and a functional teaching implementation against the same expectations.
