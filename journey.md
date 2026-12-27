@@ -49,6 +49,8 @@ Turn button clicks into actions. Merge additions and removals, then use a pure u
 
 Begin with “stop adjacent repeats” and “show each station once”. Compare `distinctUntilChanged` and `distinct` on A, A, B, A. Use the 42 Essential Computations as a navigation aid. The 13 value, 14 time and 15 concurrency entries tell readers where to look. One API can serve several intentions.
 
+[Choose by theme](chapters/operator-themes.md). Ask what needs to change, what must be remembered and which work can overlap. The 21 teaching themes group the 114 names in our operator catalog by the question each helps answer.
+
 ### 10 · Time as an input
 
 Give four operators the same burst of pointer movements. Predict the first value, last value, silence and completion for each rule. Change the clock or replace a fixed delay with a control source. Distinguish scheduling the connection from scheduling the delivery of notifications.

@@ -97,6 +97,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [How far did the bike count fall?](chapters/bird-lists.md) A station opens with eight bikes and closes with ten. How did it lose seven along the way? Derive two `scan` operations from Bird’s minimum segment problem, then decide when to use `reduce`. [TypeScript](src/minimum-segment.ts) · [Tests](test/minimum-segment.test.mjs)
 
+### Choosing by theme · A companion to Chapter 9
+
+[What is the main theme of an RxJS operator?](chapters/operator-themes.md) A single search box can raise questions about projection, state and concurrency. Find the learner’s question in a map of 21 themes covering 114 operator names. Then test the difference between filtering values and closing a connection.
+
 ### Time as an input · A companion to Chapter 10
 
 [What survives a change of plan?](chapters/motion.md) follows a train symbol, a vehicle and a remote monitor. Run `npm run demo:motion`. Why can a train jump from 40 to 100 when both workflows cancel the same Branch? Release an accelerator between frames, then find out why five position reports produce just two gauge updates. [TypeScript](src/motion.ts) · [Tests](test/motion.test.mjs)
