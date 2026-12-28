@@ -91,6 +91,35 @@ The [companion test](../test/station-search.test.mjs) records arrivals before th
 
 > The position of a limit tells you what it counts. The direction of communication tells you how the work stops.
 
+### What does comprehension mean?
+
+Suppose the station team wants the length of **every** useful query. We could hand them the list `[2, 3, 4]`. What could we give them that would still work with tomorrow’s log?
+
+A **comprehension** defines a collection by a rule. Here the rule is “the length of each trimmed query that has at least two characters.” Read this Python list comprehension aloud, starting with the second line.
+
+```python
+queries = ["B", "Be", "Ber", "Bern"]
+lengths = [len(q) for q in queries if len(q) >= 2]
+```
+
+The expression starts with the answer we want, `len(q)`. To follow the work, start in the middle. Take a query from `queries`, test it, then evaluate the output expression for a match. For `"B"` the test fails. For `"Be"` it succeeds and the first entry in the result is `2`.
+
+With the original edits and functions from above, RxJS puts those operations in the order in which a value encounters them.
+
+```ts
+const lengths$ = edits$.pipe(
+  map(trim),
+  filter(longEnough),
+  map(query => query.length)
+)
+```
+
+Python builds a list. The RxJS expression describes an Observable. When we subscribe, we receive `2`, then `3`, then `4` as separate values. We left out `take(2)` because the question asks for every match.
+
+**Try it** · Imagine the user deletes the last letter of Bern. The next query is Ber again. Do we see another `3`? Yes. Both the list and the Observable preserve repeated results here. A set of lengths would still contain only three distinct numbers.
+
+**Further reading** · [Python list comprehensions](https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions) · [RxJS 7.8.2 filter](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/filter.ts) · [RxJS 7.8.2 map](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/map.ts)
+
 ## RxJS as a language for composing reactive computations
 
 Could we teach RxJS a new word? Suppose the station team often asks for the first two useful queries. We already know how to express that request. Give the three operations a name, then use it to ask a new question. **When can we print both matches on one receipt?**
