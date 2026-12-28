@@ -57,6 +57,8 @@ Give four operators the same burst of pointer movements. Predict the first value
 
 [What survives a change of plan?](chapters/motion.md) is a working companion to this chapter. Redirect a moving train symbol, release the accelerator between frames and give two views of a vehicle different update rates.
 
+[Pict and RxJS as functional DSLs](chapters/pict-and-rxjs.md) follows the motion experiments. Compare two fish at the same instant. Decide what a picture must remember, when a clock should run and what a new playback command should cancel. [Try all five experiments](chapters/pict-and-rxjs.md#five-experiments).
+
 ### 11 · Combining sources
 
 A shopping basket has quantity, price and a print button. Which change should recalculate a total, and which should print a receipt? Compare `combineLatest`, `withLatestFrom`, `zip` and `forkJoin`. Change the first arrival and completion of one input to expose hidden assumptions.

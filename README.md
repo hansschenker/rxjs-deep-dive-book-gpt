@@ -105,6 +105,12 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [What survives a change of plan?](chapters/motion.md) follows a train symbol, a vehicle and a remote monitor. Run `npm run demo:motion`. Why can a train jump from 40 to 100 when both workflows cancel the same Branch? Release an accelerator between frames, then find out why five position reports produce just two gauge updates. [TypeScript](src/motion.ts) · [Tests](test/motion.test.mjs)
 
+### Pict and RxJS as functional DSLs · Chapter 10
+
+[Read the illustrated companion](chapters/pict-and-rxjs.md). At one second, two fish face left. Are they turning at the same speed? Compare five snapshots, then see how one picture description and one RxJS clock work together.
+
+**Open an experiment** · [Replacement](https://netxpert.ch/rxjs-animations/#replacement) · [Reversal](https://netxpert.ch/rxjs-animations/#reversal) · [Magic Move](https://netxpert.ch/rxjs-animations/#magic-move) · [Recursion](https://netxpert.ch/rxjs-animations/#recursion) · [Evaluation](https://netxpert.ch/rxjs-animations/#evaluation)
+
 ### Combining sources · A companion to Chapter 11
 
 [Who asked for the extra receipt?](chapters/receipts.md) Run `npm run demo:receipts` and add a press before the first total. All three rules print B for CHF 18 at 30 ms. Only one leaves the printer silent the rest of the time. [TypeScript](src/receipts.ts) · [Six runs](src/receipts-demo.ts) · [Tests](test/receipts.test.mjs)

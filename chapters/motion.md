@@ -134,7 +134,7 @@ Oliver Flatt shows [what happens to the spines](https://www.youtube.com/watch?v=
 
 The authors go a step further. A picture can remember which other pictures it depends on and how to rebuild itself. See [Flatt, Findler and Flatt, §4.3](https://doi.org/10.1145/3828692) and the [tank example in the talk](https://github.com/oflatt/talks/blob/4c7441885c94abf3e7cd77895ed3637405bed786/2026-icfp-pict/talk/explain_replace.rhm).
 
-In [our TypeScript experiment](https://github.com/hansschenker/rxjs-animations#run-the-lab), press **Replay**. The left tank keeps its original measurements, **184 × 112**. The right tank keeps the rule for calculating its size. It grows to **236 × 236**. Now drag the slider backwards. Can the fish and the glass disagree about which moment they are showing?
+In [the Replacement experiment](https://netxpert.ch/rxjs-animations/#replacement), press **Replay**. The left tank keeps its original measurements, **184 × 112**. The right tank keeps the rule for calculating its size. It grows to **236 × 236**. Now drag the slider backwards. Can the fish and the glass disagree about which moment they are showing?
 
 Try a smaller prediction. A shared clock sends 1 and then 2. One Branch reports the tick. A second multiplies it by ten. We combine the latest values. After `[1, 10]`, what comes next?
 
@@ -143,6 +143,8 @@ With the synchronous delivery order in [our test](https://github.com/hansschenke
 In the lab we compute the whole picture from one cue with `ticks$.pipe(map(cue => scene.at(cue)))`. The same cue supplies the animal and the tank. We can also ask the picture for a particular moment without running the clock. A live source needs a recording or a way to reconstruct earlier values before we can do that.
 
 > Sharing decides how many clocks run. Sampling the whole picture together decides whether its parts agree on the time.
+
+**Continue with [Pict and RxJS as functional DSLs](pict-and-rxjs.md).** Put two turning fish beside each other. At one second both face left. Which is turning faster? [Choose one of five Animation Lab experiments](pict-and-rxjs.md#five-experiments).
 
 See [the full analysis](https://github.com/hansschenker/rxjs-animations/blob/main/docs/pict-and-rxjs.md) and [Chapter 15 on reading the whole workflow](../journey.md#15--read-the-entire-workflow).
 
