@@ -281,6 +281,43 @@ A reader of `branches$` receives Observables. A reader of `stations$` receives s
 
 **Read further** · [Haskell 2010, sections 3.11 and 3.14](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html) · [List bind in the Standard Prelude](https://www.haskell.org/onlinereport/haskell2010/haskellch9.html) · [GHC’s generalisation to monad comprehensions](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/monad_comprehensions.html) · [RxJS 7.8.2 event subscription and teardown](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/fromEvent.ts#L291-L300) · [Branch admission and completion](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L52-L121)
 
+### Does having sequence operators make Observable a monad?
+
+The station finder can filter queries, transform text and count replies. Which of those operations tells us whether we can regroup two dependent searches safely?
+
+The question behind a **monad** is which rules we can rely on when we compose computations. Start with a type constructor such as `Observable<T>` and choose two operations.
+
+- **Unit** puts one value into the computation. In RxJS we can use `x => of(x)`.
+- **Bind** takes a computation and a function that creates a new computation for each value. In Rx.NET, `SelectMany` plays this role. Its closest RxJS counterpart for overlapping Branches is `mergeMap`.
+
+The two identity laws say that putting a single value into the computation and then applying a function should give the same result as applying the function directly, and that binding a computation to unit should leave it unchanged. **Associativity** says we can regroup two binds without changing the result. LINQ’s wider set of standard query operators includes other capabilities such as sorting and grouping.
+
+**Try a candidate for bind.** What would happen if we chose `switchMap`? A traveller types Ber at 0 ms, shortens it to B at 100 ms, then the recording ends at 101 ms. The lookup for Ber takes 300 ms and returns Berlin. A single letter produces no query. Can Berlin still appear?
+
+```ts
+const valid = (q: string) => q.length >= 2 ? of(q) : EMPTY
+
+const separate$ = edits$.pipe(
+  switchMap(valid),
+  switchMap(lookup)
+)
+
+const nested$ = edits$.pipe(
+  switchMap(q => valid(q).pipe(switchMap(lookup)))
+)
+```
+
+With RxJS 7.8.2, we ran each version independently against the same recording. Each lookup started on subscription. No work was shared.
+
+| Grouping | What happens when B arrives? | What reaches the reader? |
+| --- | --- | --- |
+| Separate | B produces no value for the second switch. The Berlin lookup stays connected. | Berlin and completion at 300 ms |
+| Nested | B closes the entire Ber Branch, including its lookup, before the length check. | Completion at 101 ms, with no station |
+
+The difference is visible even if we ignore the clock. One reader gets Berlin and the other gets no station. **Regrouping changed what B could cancel.** That single counterexample rules out `switchMap` as a general monadic bind. Other choices of bind need their own checks.
+
+**Read further** · [Erik Meijer and Gavin Bierman on LINQ and monad comprehensions](https://gavinbierman.github.io/assets/pdf/cacm2011.pdf) · [The three monad laws](https://downloads.haskell.org/ghc/9.12.4-rc1/docs/libraries/base-4.21.2.0-747f/Control-Monad.html#t:Monad) · [Return and SelectMany in Rx.NET](https://blog.ploeh.dk/2025/03/03/reactive-monad/) · [How RxJS 7.8.2 switches Branches](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/switchMap.ts#L98-L123) · [What can the next operator tell apart?](algebra.md)
+
 ### Check your understanding
 
 A source offers B, Be and then silence forever. Our first-two-matches query has produced Be. Does it complete? **No.** It still needs another match or a terminal notification. An explicit cancellation can close the connection silently.
