@@ -97,6 +97,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [How far did the bike count fall?](chapters/bird-lists.md) A station opens with eight bikes and closes with ten. How did it lose seven along the way? Derive two `scan` operations from Bird’s minimum segment problem, then decide when to use `reduce`. [TypeScript](src/minimum-segment.ts) · [Tests](test/minimum-segment.test.mjs)
 
+### Functional JavaScript · A companion to Chapter 6
+
+[Why did the second reader start at four?](chapters/fizz-buzz.md) Anna saves her first FizzBuzz answer. Ben plays three rounds. How can Anna’s saved result now contain six answers? Run `npm run demo:fizz-buzz` and change how each reader keeps history. [TypeScript](src/fizz-buzz.ts) · [Six tests](test/fizz-buzz.test.mjs)
+
 ### Choosing by theme · A companion to Chapter 9
 
 [What is the main theme of an RxJS operator?](chapters/operator-themes.md) A single search box can raise questions about projection, state and concurrency. Find the learner’s question in a map of 21 themes covering 114 operator names. Then test the difference between filtering values and closing a connection.
