@@ -91,6 +91,39 @@ The [companion test](../test/station-search.test.mjs) records arrivals before th
 
 > The position of a limit tells you what it counts. The direction of communication tells you how the work stops.
 
+## RxJS as a language for composing reactive computations
+
+Could we teach RxJS a new word? Suppose the station team often asks for the first two useful queries. We already know how to express that request. Give the three operations a name, then use it to ask a new question. **When can we print both matches on one receipt?**
+
+Keep `edits$`, `trim` and `longEnough` from the example above. Add `pipe` and `toArray` to the imports from `rxjs`.
+
+```ts
+const firstTwoMatches = pipe(
+  map(trim),
+  filter(longEnough),
+  take(2)
+)
+
+const report$ = edits$.pipe(firstTwoMatches, toArray())
+```
+
+Read the two uses of `pipe` separately.
+
+- **`pipe(...)` combines operators.** We now have one reusable operator, `firstTwoMatches`. It can go anywhere an operator from a sequence of strings to a sequence of strings fits.
+- **`edits$.pipe(...)` applies operators to a source.** The result, `report$`, is another Observable. We could send it through another operator or connect a reader with `subscribe`.
+
+Now put the clock back. Imagine the four edits arrive at 0, 40, 90 and 230 ms. The reader connects before the first edit. The input stays open until 500 ms. When can the printer act?
+
+**At 90 ms.** The second match, Ber, makes `take(2)` complete its output. That completion tells `toArray()` to send `['Be', 'Ber']`. It also ends this reader’s connection to the edits. The user can keep typing. If the reader disconnects at 70 ms instead, no receipt comes out.
+
+This is what we mean by **RxJS is a DSL for composing reactive computations**. A domain-specific language gives us words for a particular kind of problem. Our domain is deciding how to react as values arrive over time. TypeScript supplies the syntax. Our functions define a useful query. RxJS supplies operations for transforming, selecting, stopping and collecting. We can combine those operations and use the result as a new word in the same language.
+
+The [same idea appears in Pict](motion.md#one-picture-one-moment). Put two pictures together and you have a picture you can place inside a larger scene. Put compatible RxJS operators together and you have an operator you can use in a larger workflow.
+
+**Try one change** · Move `take(2)` before `filter(longEnough)`. Predict both the contents of the receipt and the time it prints. Which of those two observations would you miss by testing only the values?
+
+**Further reading** · [Martin Fowler on embedded languages](https://martinfowler.com/bliki/DomainSpecificLanguage.html) · [RxJS 7.8.2 operator type](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/types.ts#L26-L30) · [Standalone pipe](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/pipe.ts#L78-L95) · [Observable.pipe](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L425-L428)
+
 ## How far does the comparison carry?
 
 We can translate a surprising number of questions by recognizing their purpose. The rightmost column marks a point where an RxJS programmer needs to ask something more.
