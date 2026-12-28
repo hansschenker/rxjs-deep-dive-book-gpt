@@ -119,6 +119,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Who decides when the next ticket can be read?](chapters/readiness.md) revisits Vincenzo Chianese’s slow consumer. Two printers finish at the same times. Disconnect them halfway through and only one has read the last ticket. Run `npm run demo:readiness`, then move `share()` across the print operation and count the copies. [TypeScript](src/readiness.ts) · [Tests](test/readiness.test.mjs)
 
+### Which commands share a queue? · A companion to Chapter 12
+
+[Why did Bern come back?](chapters/saved-stations.md) Every write takes 100 ms. Bern disappears at 120 ms and returns at 200 ms. Run `npm run demo:saved-stations` and change which commands wait for one another. Can Basel start at 30 ms while Bern stays in order? [TypeScript](src/saved-stations.ts) · [Seven tests](test/saved-stations.test.mjs)
+
 ### What can we change safely? · A companion to Chapter 17
 
 [What can the next operator tell apart?](chapters/algebra.md) The desk display shows A at 30 ms in both runs. How can moving `take(1)` past a delay change what a second display sees? Run `npm run demo:algebra` to test a lesson from CSP about safe substitution. [TypeScript](src/algebra.ts) · [Four runs](src/algebra-demo.ts) · [Tests](test/algebra.test.mjs)

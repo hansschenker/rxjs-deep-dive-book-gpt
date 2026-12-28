@@ -73,6 +73,8 @@ Return to [Chapter 4’s four-policy experiment](chapters/04-first-principles.md
 
 The [What Happens Next? guide and Trace Lab](README.md#what-happens-next) connect this experiment to sharing in Chapter 13 and safe rewrites in Chapter 17. Start at 500 ms and change only the rule for reading the next ticket.
 
+[Why did Bern come back?](chapters/saved-stations.md) compares one queue per command kind, one for everything and one per station. Two runs leave the same stations on screen. The time Basel starts tells them apart.
+
 ### 13 · Who owns the work?
 
 Put two displays beside an apple conveyor. Connect the second display late. Move `share` from before to after `scan`, then try a one-value replay with explicit reference counting. Track producer starts, shared state, what a late arrival sees and when the last consumer leaves.
