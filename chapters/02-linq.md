@@ -228,7 +228,41 @@ Read `q <- queries` in two ways. In the comprehension it is a **generator clause
 
 Where is the function? It is `stationsFor`. Where is the operation that uses it? It is `>>=`, pronounced **bind**. For lists, `queries >>= stationsFor` means `concatMap stationsFor queries`. Each query can contribute zero, one or many stations. An empty list contributes nothing and we move to the next query.
 
-**Put the query label back.** Now we have a reason to name the station. In `do` notation the last two lines become `s <- stationsFor q` followed by `pure (q, s)`. For lists, `pure` puts the pair in a one-element list. Binding each station and immediately returning one pair simplifies to a map. That is why `pairsFor` above ends with `map` even though the comprehension has two generators.
+### How do two from clauses become one SelectMany?
+
+Put the query label back on the board. Suppose `Ber` finds both Bern and Berlin. The reader should receive two pairs, **(Ber, Bern)** and **(Ber, Berlin)**. Where does the first name come from when the second one arrives?
+
+In Haskell, give both values a name and use them together on the last line.
+
+```haskell
+pairs = do
+  q <- queries
+  s <- stationsFor q
+  return (q, s)
+```
+
+For lists, `return (q, s)` puts the pair in a one-element list. We can also write `pure (q, s)` here. The next station still gets its turn. Binding each station and immediately returning one pair simplifies to a map over the stations.
+
+Read the same three lines in C# using LINQ to Objects.
+
+```csharp
+var pairs =
+    from q in queries
+    from s in StationsFor(q)
+    select (q, s);
+```
+
+The second `from` can use the query named by the first. The final `select` says what to produce for each match. If a C# method returns this whole query, write `return pairs;` after the assignment.
+
+Here is the [C# translation for this query shape](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/expressions#122335-from-let-where-join-and-orderby-clauses).
+
+```csharp
+var samePairs = queries.SelectMany(
+    q => StationsFor(q),
+    (q, s) => (q, s));
+```
+
+The first function chooses the stations to visit. The second receives **both** the query and a station, so it can build the pair. In the [RxJS example above](#what-does-a-reactive-comprehension-look-like), `pairsFor` remembers the query and the `map` inside each Branch supplies the same projection. The choice of `concatMap` adds the rule for when the next lookup may start.
 
 ### Does every Observable need bind?
 
