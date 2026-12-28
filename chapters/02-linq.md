@@ -170,6 +170,44 @@ A count exposes the limit of a word-for-word translation. Calling LINQ’s `Coun
 
 The same distinction matters for `SelectMany`. A nested traversal of ordinary collections visits one sequence after another. A remote lookup can still be running when the next query arrives. We now have a policy to choose.
 
+### What does a reactive comprehension look like?
+
+Imagine the departure board shows **Berlin**. Which query produced it? If we keep the query alongside each station, we can answer that question even when replies arrive out of order.
+
+In a saved log, each query can lead us to a different list of stations. Read the two `for` clauses in this Python comprehension. The first gives us a query. The second uses **that query** to find the stations to visit.
+
+```python
+pairs = [(q, station) for q in queries for station in lookup(q)]
+```
+
+Now let each query arrive over time. Our TypeScript function `lookup(query)` returns an on-demand Observable that emits station names one at a time. We call this a **reactive comprehension** as a teaching analogy. RxJS 7.8.2 expresses the rule with ordinary operators.
+
+```ts
+const pairsFor = (query: string) =>
+  lookup(query).pipe(
+    map(station => ({ query, station }))
+  )
+
+const ordered$ = queries$.pipe(concatMap(pairsFor))
+```
+
+Each call to `pairsFor` describes a Branch that remembers its own query. The `map` inside it can see both names. With `queries$.pipe(map(pairsFor))` the reader would receive the Branch Observables themselves. With `concatMap` the reader receives the pairs, finishing one Branch before starting the next. This preserves the order of the nested list traversal for these on-demand lookups.
+
+A live display has a different requirement. As soon as a new query arrives, the previous query loses the right to update the board. Keep the same pair and change one operator.
+
+```ts
+const latest$ = queries$.pipe(switchMap(pairsFor))
+```
+
+**Predict the reply.** Ber arrives at 0 ms and needs 300 ms to return Berlin. Bern arrives at 100 ms and needs 50 ms to return Bern. Each lookup emits once and completes. Compare the two workflows in separate runs.
+
+- `ordered$` emits the pair **Ber → Berlin** at 300 ms and **Bern → Bern** at 350 ms. The second lookup waited to start.
+- `latest$` closes the Ber subscription at 100 ms and emits only **Bern → Bern** at 150 ms. Closing the subscription stops delivery. Whether it also stops work outside RxJS depends on the source.
+
+The projection answers *what should each reply contain?* The policy answers *which searches may still reply?*
+
+**Explore further** · [All four policies on the same clock](04-first-principles.md#level-2--reactive-experiments) · [Python list comprehensions](https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions) · [RxJS 7.8.2 concatMap](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatMap.ts) · [RxJS 7.8.2 switchMap](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/switchMap.ts)
+
 ### Check your understanding
 
 A source offers B, Be and then silence forever. Our first-two-matches query has produced Be. Does it complete? **No.** It still needs another match or a terminal notification. An explicit cancellation can close the connection silently.
