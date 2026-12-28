@@ -4,6 +4,8 @@
 
 *Companion to Chapter 10 · RxJS 7.8.2 · Hans Schenker, author · ChatGPT (OpenAI), AI co-author*
 
+**[Follow the interactive lesson](https://netxpert.ch/rxjs-deep-dive-course-gpt/pict-and-rxjs/)** · [Open the worksheet with all five experiments](https://netxpert.ch/rxjs-deep-dive-course-gpt/pict-and-rxjs/#worksheet)
+
 Open [Reversal](https://netxpert.ch/rxjs-animations/#reversal). Move the slider to **1.00 / 4.00 s**. Both fish face left. Are they turning at the same speed?
 
 One still picture leaves the question open. Move to **0.50 s**. The orange fish points down. The green fish still faces right. Now advance to **1.50 s**. The orange fish points up. The green fish has already made a full turn.
@@ -81,7 +83,7 @@ The controls and drawing share ticks through `shareReplay({ bufferSize: 1, refCo
 > **RxJS is a DSL for composing reactive computations.**  
 > **Together, they allow us to describe pictures whose composition evolves over time.**
 
-[Statement 228 in the glossary](https://netxpert.ch/rxjs-cse-glossary/statements.html#statement-228) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/pict-and-rxjs.md)
+[Statement 228 in the glossary](https://netxpert.ch/rxjs-cse-glossary/statements.html#statement-228) · [Course teaching notes](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/pict-and-rxjs.md)
 
 ## Follow the evidence
 

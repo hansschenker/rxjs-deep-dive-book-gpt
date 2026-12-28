@@ -144,7 +144,9 @@ In the lab we compute the whole picture from one cue with `ticks$.pipe(map(cue =
 
 > Sharing decides how many clocks run. Sampling the whole picture together decides whether its parts agree on the time.
 
-**Continue with [Pict and RxJS as functional DSLs](pict-and-rxjs.md).** Put two turning fish beside each other. At one second both face left. Which is turning faster? [Choose one of five Animation Lab experiments](pict-and-rxjs.md#five-experiments).
+**Continue with [Pict and RxJS as functional DSLs](pict-and-rxjs.md).** Put two turning fish beside each other. At one second both face left. Which is turning faster?
+
+Compare three moments in the [interactive lesson](https://netxpert.ch/rxjs-deep-dive-course-gpt/pict-and-rxjs/), then make a prediction for each of the [five experiments](pict-and-rxjs.md#five-experiments) in the [interactive worksheet](https://netxpert.ch/rxjs-deep-dive-course-gpt/pict-and-rxjs/#worksheet).
 
 See [the full analysis](https://github.com/hansschenker/rxjs-animations/blob/main/docs/pict-and-rxjs.md) and [Chapter 15 on reading the whole workflow](../journey.md#15--read-the-entire-workflow).
 
