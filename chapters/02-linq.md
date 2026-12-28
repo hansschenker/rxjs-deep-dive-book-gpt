@@ -153,6 +153,43 @@ The [same idea appears in Pict](motion.md#one-picture-one-moment). Put two pictu
 
 **Further reading** · [Martin Fowler on embedded languages](https://martinfowler.com/bliki/DomainSpecificLanguage.html) · [RxJS 7.8.2 operator type](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/types.ts#L26-L30) · [Standalone pipe](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/pipe.ts#L78-L95) · [Observable.pipe](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts#L425-L428)
 
+### How do higher-order functions give the station team new words?
+
+Yesterday the team wanted the first two useful queries. Today they want the first two station queries starting with **Ber**. How much of the workflow should they have to write again?
+
+```ts
+const matches$ = edits$.pipe(
+  stationQueries(startingWith('Ber')),
+  take(2)
+)
+```
+
+Read this from the inside out. `startingWith('Ber')` supplies a rule. `stationQueries` turns that rule into an operator that trims each edit and tests the result. The familiar `take(2)` tells us when to stop. Here are the two definitions to place before that expression.
+
+```ts
+const startingWith = (prefix: string) =>
+  (query: string) => query.startsWith(prefix)
+
+const stationQueries = (accept: (query: string) => boolean) =>
+  pipe(
+    map((text: string) => text.trim()),
+    filter(accept)
+  )
+```
+
+A **higher-order function** accepts a function, returns one, or does both. Here `startingWith` returns a predicate. `stationQueries` accepts that predicate and returns an operator. The team can give a business rule a name and use it alongside ordinary RxJS operators. That is how an **embedded domain-specific language** can grow inside TypeScript. TypeScript already supplies the syntax and type checking.
+
+**Try one letter.** With the same recording and a separate subscription for each run, change `'Ber'` to `'Be'`. Which edit closes the connection?
+
+| Prefix | First match | Second match and completion |
+| --- | --- | --- |
+| `'Ber'` | Ber at 90 ms | Bern at 230 ms |
+| `'Be'` | Be at 40 ms | Ber at 90 ms |
+
+In both runs, `matches$` emits strings. The functions are higher-order because they work with functions. A **higher-order Observable** would emit Observables. We can build this little language before we need a single Branch.
+
+**Further reading** · [Making operators with pipe](https://github.com/ReactiveX/rxjs/blob/master/apps/rxjs.dev/content/guide/operators.md#use-the-pipe-function-to-make-new-operators) · [RxJS 7.8.2 implementation of pipe](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/pipe.ts)
+
 ## How far does the comparison carry?
 
 We can translate a surprising number of questions by recognizing their purpose. The rightmost column marks a point where an RxJS programmer needs to ask something more.
