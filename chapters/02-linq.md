@@ -208,6 +208,45 @@ The projection answers *what should each reply contain?* The policy answers *whi
 
 **Explore further** · [All four policies on the same clock](04-first-principles.md#level-2--reactive-experiments) · [Python list comprehensions](https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions) · [RxJS 7.8.2 concatMap](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatMap.ts) · [RxJS 7.8.2 switchMap](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/switchMap.ts)
 
+### What does a generator have to do with bind?
+
+Suppose the board needs only the station names. Set the query labels aside for a moment. For each query, we want every station that the query finds. What happens if one query finds no stations?
+
+Let `queries` be a list of queries, and let `stationsFor` take one query and return a list of stations. Here are three ways to ask the same question in Haskell.
+
+```haskell
+byComprehension = [s | q <- queries, s <- stationsFor q]
+
+byDo = do
+  q <- queries
+  stationsFor q
+
+byBind = queries >>= stationsFor
+```
+
+Read `q <- queries` in two ways. In the comprehension it is a **generator clause**. In the `do` block it is a **bind statement**. Both give the rest of the expression a name for the current query. The second generator in the comprehension names each station only to pass it straight on. The last line of the `do` block can supply the list directly.
+
+Where is the function? It is `stationsFor`. Where is the operation that uses it? It is `>>=`, pronounced **bind**. For lists, `queries >>= stationsFor` means `concatMap stationsFor queries`. Each query can contribute zero, one or many stations. An empty list contributes nothing and we move to the next query.
+
+**Put the query label back.** Now we have a reason to name the station. In `do` notation the last two lines become `s <- stationsFor q` followed by `pure (q, s)`. For lists, `pure` puts the pair in a one-element list. Binding each station and immediately returning one pair simplifies to a map. That is why `pairsFor` above ends with `map` even though the comprehension has two generators.
+
+### Does every Observable need bind?
+
+A traveller types into a search box. `fromEvent` can already deliver each edit. Subscribing installs a listener, the browser supplies the events and closing the connection removes the listener. No station lookup or JavaScript generator function (`function*`) is involved.
+
+Now let `queries$` supply the search text and let `lookup` return a Branch of station names. Compare the two descriptions.
+
+```ts
+const branches$ = queries$.pipe(map(lookup))
+const stations$ = queries$.pipe(concatMap(lookup))
+```
+
+A reader of `branches$` receives Observables. A reader of `stations$` receives station names. The second workflow has the shape of list bind and adds a rule for time. It waits for each Branch to complete before starting the next. A Branch that completes without a match lets the next query proceed. A silent Branch that stays open keeps the next query waiting.
+
+> The Observable describes how a reader can receive values. Bind describes how one value can lead to another computation whose results reach that reader.
+
+**Read further** · [Haskell 2010, sections 3.11 and 3.14](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html) · [List bind in the Standard Prelude](https://www.haskell.org/onlinereport/haskell2010/haskellch9.html) · [GHC’s generalisation to monad comprehensions](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/monad_comprehensions.html) · [RxJS 7.8.2 event subscription and teardown](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/fromEvent.ts#L291-L300) · [Branch admission and completion](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L52-L121)
+
 ### Check your understanding
 
 A source offers B, Be and then silence forever. Our first-two-matches query has produced Be. Does it complete? **No.** It still needs another match or a terminal notification. An explicit cancellation can close the connection silently.
