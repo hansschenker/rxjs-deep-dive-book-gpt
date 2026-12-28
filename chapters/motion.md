@@ -126,6 +126,26 @@ return targets$.pipe(
 
 Go back to [the station search](04-first-principles.md#a-three-level-teaching-model). A new query clears the old list. A new destination keeps the old position. Both cancel the previous Branch. **What should a new request invalidate, and what should it inherit?**
 
+## One picture, one moment
+
+Put a fish in a tank. The glass should leave 20 units of water on every side. Replace the 144 × 72 fish with a 196 × 196 sea urchin. Before looking, predict the size of the tank.
+
+Oliver Flatt shows [what happens to the spines](https://www.youtube.com/watch?v=TyJv8ewUVvM&t=530s) in his ICFP 2026 talk. In [Rhombus Pict](https://docs.racket-lang.org/rhombus-pict/index.html), a fish is a picture. Two fish side by side are also a picture. We can put either one into the same tank function. We already use this functional idea in RxJS. A transformed Observable is another Observable we can compose.
+
+The authors go a step further. A picture can remember which other pictures it depends on and how to rebuild itself. See [Flatt, Findler and Flatt, §4.3](https://doi.org/10.1145/3828692) and the [tank example in the talk](https://github.com/oflatt/talks/blob/4c7441885c94abf3e7cd77895ed3637405bed786/2026-icfp-pict/talk/explain_replace.rhm).
+
+In [our TypeScript experiment](https://github.com/hansschenker/rxjs-animations#run-the-lab), press **Replay**. The left tank keeps its original measurements, **184 × 112**. The right tank keeps the rule for calculating its size. It grows to **236 × 236**. Now drag the slider backwards. Can the fish and the glass disagree about which moment they are showing?
+
+Try a smaller prediction. A shared clock sends 1 and then 2. One Branch reports the tick. A second multiplies it by ten. We combine the latest values. After `[1, 10]`, what comes next?
+
+With the synchronous delivery order in [our test](https://github.com/hansschenker/rxjs-animations/blob/a111ee055a1d20f1e888c39eb28f9f4ddbc77b2a/test/picture.test.mjs), the view receives **`[2, 10]`** before `[2, 20]`. The clock is already shared. One Branch has received the tick and the other is still waiting. The browser may never paint that intermediate pair, but the observer receives it.
+
+In the lab we compute the whole picture from one cue with `ticks$.pipe(map(cue => scene.at(cue)))`. The same cue supplies the animal and the tank. We can also ask the picture for a particular moment without running the clock. A live source needs a recording or a way to reconstruct earlier values before we can do that.
+
+> Sharing decides how many clocks run. Sampling the whole picture together decides whether its parts agree on the time.
+
+See [the full analysis](https://github.com/hansschenker/rxjs-animations/blob/main/docs/pict-and-rxjs.md) and [Chapter 15 on reading the whole workflow](../journey.md#15--read-the-entire-workflow).
+
 ### Follow the evidence
 
 - Lesh’s [change of perspective](https://www.youtube.com/watch?v=X_RnO7KSR-4&t=274s), [subscription-time origin](https://www.youtube.com/watch?v=X_RnO7KSR-4&t=1170s), [overlap and queue](https://www.youtube.com/watch?v=X_RnO7KSR-4&t=1987s) and [clock hand](https://www.youtube.com/watch?v=X_RnO7KSR-4&t=2170s). Time references follow the talk transcript.
