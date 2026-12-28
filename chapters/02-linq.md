@@ -190,6 +190,33 @@ In both runs, `matches$` emits strings. The functions are higher-order because t
 
 **Further reading** · [Making operators with pipe](https://github.com/ReactiveX/rxjs/blob/master/apps/rxjs.dev/content/guide/operators.md#use-the-pipe-function-to-make-new-operators) · [RxJS 7.8.2 implementation of pipe](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/pipe.ts)
 
+### Is a combinator always a higher-order function?
+
+The station display now needs a query and a language. Keep the recording above and import `combineLatest` from `rxjs`. Let `language$` supply the language selected by the traveller.
+
+```ts
+const firstTwo = pipe(stationQueries(startingWith('Ber')), take(2))
+const display$ = combineLatest([edits$.pipe(firstTwo), language$])
+```
+
+Both lines combine something. Only the first uses a higher-order function to do the combining.
+
+| Question | Standalone `pipe` | `combineLatest` in this example |
+| --- | --- | --- |
+| What goes in? | Two operators, both functions | An array of two Observables |
+| What comes out? | One reusable operator | One Observable of pairs |
+| Does the function accept or return a function? | Yes, both | No |
+
+**Higher-order** describes the inputs or output of a function. In an embedded language, **combinator** often describes a job. It builds a larger expression from smaller ones. Here `pipe` combines operators in sequence, while `combineLatest` combines the latest values of two sources. We can use the resulting operator or Observable again in another expression.
+
+**Two queries, three pairs.** Suppose we connect once at 0 ms. German (`de`) is selected immediately. Ber arrives at 90 ms and Bern at 230 ms. The query connection closes after Bern. At 240 ms the traveller switches to French (`fr`). Can the display change again?
+
+Yes. It has already received `['Ber', 'de']` and `['Bern', 'de']`. It now receives `['Bern', 'fr']`. The combined sequence remembers the last query and stays connected to the language selection until that source completes at 300 ms. The placement of `take(2)` tells us what it counts.
+
+**A different use of the word.** In lambda calculus, a combinator is a closed expression. Every variable it uses is bound inside it. The identity function `(x: number) => x` illustrates this meaning. It is first-order at this type, and it uses only its own parameter.
+
+**Read further** · [Combinators in an embedded language, section 2](https://gup.ub.gu.se/file/207636#page=5) · [Combinators in lambda calculus, section 2.2](https://plato.stanford.edu/entries/lambda-calculus/) · [RxJS 7.8.2 pipe signatures](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/util/pipe.ts#L4-L7) · [RxJS 7.8.2 combineLatest signatures](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/combineLatest.ts#L26-L39)
+
 ## How far does the comparison carry?
 
 We can translate a surprising number of questions by recognizing their purpose. The rightmost column marks a point where an RxJS programmer needs to ask something more.
