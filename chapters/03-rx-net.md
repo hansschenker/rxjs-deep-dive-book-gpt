@@ -120,6 +120,25 @@ const nextClick$ = clicks$.pipe(take(1))
 
 **RxJS 7.8.2 sources** · [fromEvent](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/fromEvent.ts) · [firstValueFrom](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/firstValueFrom.ts) · [take](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts)
 
+### One click, two receivers
+
+The traveller clicks Bern once. The station display shows the destination and a counter records a selection. How many clicks happened? How many times did our application receive the news?
+
+**One occurrence, two deliveries.** The browser dispatches the click. Each receiver decides what to do with it. If we disconnect the counter, the display still works. Even with both disconnected, the traveller can still click.
+
+To describe the event, ask **what happened and when**. To describe the communication, ask **who sends the notification and who receives it**. The sender and receiver have different responsibilities even when delivery is synchronous.
+
+Try the same click with both receivers connected before it happens. This time use the full `clicks$` sequence above. Count only the listeners that our example installs.
+
+| How the two receivers connect | Listeners on the button | Clicks | Deliveries to receivers |
+| --- | ---: | ---: | ---: |
+| Both subscribe to `clicks$` | 2 | 1 | 2 |
+| Both subscribe to the same `sharedClicks$ = clicks$.pipe(share())` | 1 | 1 | 2 |
+
+What does `share()` share here? The listener on the button. The two receivers still have their own subscriptions. When the last one leaves, RxJS removes the shared listener.
+
+**Explore** · [CF-16, Observable as a communication protocol](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-16.md) · [fromEvent in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/fromEvent.ts) · [share in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/share.ts)
+
 *Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
 
 ## Different adapters, one way to compose
