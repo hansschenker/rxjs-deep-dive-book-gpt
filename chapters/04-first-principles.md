@@ -414,6 +414,29 @@ Even when the factory returns the very same Observable, each new Batch makes a f
 
 [Essential Statement 210](https://github.com/hansschenker/rxjs-cse-glossary/blob/15e36b32c2ae84525101689b85827c84b50e07bd/ESSENTIAL-STATEMENTS.md#practical-rxjs-operator-naming-scheme) · [The two-column comparison](https://github.com/hansschenker/rxjs-operator-renaming/blob/1b3e90f9427d1eeeb25717a63cb9f26b285816a5/practical-naming.md#naming-test) · [Check the predictions in RxJS 7.8.2](https://github.com/hansschenker/rxjs-operator-renaming/blob/1b3e90f9427d1eeeb25717a63cb9f26b285816a5/scripts/predictions.test.mjs) · [Try the exercise in Lesson 4](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/04-first-principles.md#practical-rxjs-operator-naming-scheme)
 
+#### Learning and combining base behaviors
+
+Hans proposes a rule for the whole vocabulary.
+
+> **An operator’s name should show every policy it applies. Give each base behavior a consistent name so readers can learn it once and combine it with others.**
+
+Suppose the traveller types **Bern** while **Ber** is still loading. Only the latest search may answer. Which name would you build? First choose the policy. Then look at what the source supplies.
+
+| Policy | The source supplies Branches | The source supplies queries that need a projection |
+| --- | --- | --- |
+| Allow overlap | `mergeAll` | `mergeMapAll` |
+| Queue | `concatAll` | `concatMapAll` |
+| Only latest | `switchAll` | `switchMapAll` |
+| Ignore while busy | `exhaustAll` | `exhaustMapAll` |
+
+**Read across to build a name.** Start with `switchAll`. If the source supplies queries, insert `Map` to describe the lookup. We get `switchMapAll`, written `switchMap(lookup)` in RxJS 7.8.2. Both versions flatten one level, so both keep `All`.
+
+**Read down to change one decision.** Keep `MapAll`. Now every query must wait its turn. Replace `switch` with `concat`. A reader who knows the pieces can predict `concatMapAll` before seeing it run.
+
+**Test the rule on another family.** Our [earlier proposal](https://github.com/hansschenker/rxjs-operator-renaming/blob/main/practical-naming.md#read-the-name) `takeLastCount(2)` leaves one question open. When may the two edits appear? Try `takeLastCountOnComplete(2)`. `Last` tells us which edits to keep. `OnComplete` tells us when to deliver them. The number stays in the argument list. In the recording above, [`takeLast(2)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/takeLast.ts) delivers both edits at 300 ms.
+
+Some policies hide in defaults. Replay the same edits with [`throttleTime(250)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/throttleTime.ts). Call that choice `throttleLeadingOnlyTime(250)` and we can predict **Be** at 0 ms. Turn on [trailing delivery](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/throttle.ts) as well. The teaching name changes to `throttleLeadingAndTrailingTime(250)`. Now **Bern** also arrives at 250 ms. The duration stayed the same. The delivery policy changed.
+
 #### Where does the queue sit?
 
 Return to the two lookups for **Ber** and **Bern**. Allow just one active lookup. Put a log inside `lookup` and another where the search starts on subscription. Predict the two times for B.
