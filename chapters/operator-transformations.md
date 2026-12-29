@@ -43,20 +43,46 @@ The familiar “collection over time” picture helps us understand `map`. In fu
 
 - **Time and order.** Give the 8 a 35 ms wait, give 11 and 10 a 2 ms wait each, and let the control sequence for 9 complete silently. [`delayWhen`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/delayWhen.ts#L90-L103) delivers 11 at 22 ms, 10 at 42 ms and 8 at 45 ms. Each value needs a release signal. A scheduler supplies the clock for the timed signals. With `debounceTime`, the timing rule also selects which readings survive a burst.
 - **Data and endings.** Four readings and a normal end give [`materialize`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/materialize.ts#L54-L73) five output values, followed by completion. A source error also becomes a value followed by completion. Disconnecting early produces no terminal notification for that reader.
-- **Batches and live sequences.** `bufferCount` delivers an array when a Batch closes. `windowCount` exposes a live sequence as a Chunk opens. `groupBy` routes readings by a key such as station ID.
+- **Batches and Windows.** `bufferCount` delivers a Batch as an array when the group closes. `windowCount` delivers a live Window when the group opens. `groupBy` routes readings by a key such as station ID.
 - **Combination and trigger.** Suppose the group shrinks to nine while nine bikes are available. Once both inputs have emitted, `combineLatestWith` lets either input update the answer. With the bike count as the source, `withLatestFrom` waits for a new bike reading. [Try changing the trigger.](receipts.md)
 - **Failure and a new attempt.** `catchError` can choose a replacement sequence. `retry` connects again after an error. A new attempt can fail or deliver values already seen. `defaultIfEmpty` responds to normal completion without a value.
 
-### What makes a window live?
+### A Window into Time
 
-The first three bike counts are 8, 11 and 9. Can the dispatcher see 8 at 10 ms? That depends on **how the group is delivered**. A separate rule decides **when the group closes**.
+A train passes the station at 10:00. You look through an open window at 10:01. The train passed while the window was open, yet you missed it.
 
-| Boundary | Live Window, with a reader connected from opening | Completed Batch |
-| --- | --- | --- |
-| Three readings | `windowCount(3)` opens at 0 ms and forwards 8 at 10 ms. The third reading closes it at 30 ms. | `bufferCount(3)` delivers [8, 11, 9] at 30 ms. |
-| 35 ms | `windowTime(35)` opens at 0 ms and forwards 8 at 10 ms. The clock closes it at 35 ms. | `bufferTime(35)` delivers [8, 11, 9] at 35 ms. |
+In RxJS, **a Window is a live Observable that forwards source values as they arrive while it is open**. The windowing operator emits the Window itself when it opens. A reader can then connect to that Window to follow the values.
 
-Both windows have a lifetime. Only the second has a preset duration. We use *Chunk* for the live sequence a reader can follow while the window is open.
+**Buffering emphasizes which values belong to a group. Windowing lets us observe those values as they arrive over time.**
+
+#### What makes a window live?
+
+Take the same bike readings and change just one arrival time. At 22 ms, can the dispatcher already tell ten riders that there are enough bikes? Connect a display to the first Window when it opens at 0 ms. Close the group at 35 ms in both runs.
+
+| Run | Readings seen through the Window | At 22 ms | Batch delivered at 35 ms |
+| --- | --- | --- | --- |
+| A | 8 at 10 ms, **11 at 20 ms**, 9 at 30 ms | Yes, the latest count is 11. | [8, 11, 9] |
+| B | 8 at 10 ms, **11 at 25 ms**, 9 at 30 ms | No, the latest count is 8. | [8, 11, 9] |
+
+The two Batches are identical, even down to their delivery time. The dispatcher can tell the runs apart because the Window forwards each reading when it arrives. If a later report needs those individual times, add `timestamp` before buffering. A Window makes timing observable as it happens. It does not automatically attach timestamps.
+
+Now connect a second display to **the same open Window** at 15 ms. It sees 11 and 9 in both runs. The 8 belongs to the Window, but the display missed it. RxJS Windows do not replay earlier readings. If that display leaves at 25 ms in run A, the first display still receives 9 at 30 ms.
+
+> The Window’s lifetime determines which readings belong to it. The reader’s connection determines which of those readings the reader sees.
+
+#### What sets the boundaries?
+
+Return to run A. Use the same boundary rule for the Window and the Batch. The Window delivers readings as they arrive. The Batch delivers an array when the group closes normally.
+
+| Boundary rule | Window | Batch | First group closes |
+| --- | --- | --- | --- |
+| Fixed duration of 35 ms | `windowTime(35)` | `bufferTime(35)` | At 35 ms |
+| Fixed count of three readings | `windowCount(3)` | `bufferCount(3)` | At the third reading, here 30 ms |
+| Start and Stop signals | [`windowToggle`](https://rxjs.dev/api/operators/windowToggle) | [`bufferToggle`](https://rxjs.dev/api/operators/bufferToggle) | When Stop emits |
+
+A fixed count can give a variable duration. If the third reading arrives later, the count stays at three and the closing time moves.
+
+For the dynamic case, the dispatcher presses Start at 5 ms. Pressing Stop at 35 ms includes 8, 11 and 9. Move Stop to 25 ms and both groups include only 8 and 11. The signal changes **which readings belong**. The choice between buffering and windowing changes **when we can use them**.
 
 [Microsoft’s 2011 Rx.NET reference](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh212117%28v%3Dvs.103%29) documents `Window` overloads for elapsed time, element count and [opening and closing signals](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh211621%28v%3Dvs.103%29). [Bart De Smet explained in February 2011](https://stackoverflow.com/questions/4841635/how-to-use-the-new-bufferwithtimeorcount-in-rx-that-returns-iobservableiobserva) that Rx v1.0.2856.0 implemented the corresponding buffers by collecting each window with `ToList` inside `SelectMany`. That implementation makes the relationship easy to see. RxJS 7.8.2 implements [`bufferCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/bufferCount.ts) and [`windowCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/windowCount.ts) separately.
 
@@ -118,7 +144,7 @@ const sharePairs = (readings$: Observable<number>) =>
 
 Build the chosen workflow once. Connect both displays to its result. Calling `sharePairs(readings$)` separately for each display would create two independent sharing arrangements.
 
-From the repository root, run the [nine checks](../test/operator-transformations.test.mjs) against the [typed workflows](../src/operator-transformations.ts).
+From the repository root, run the [14 checks](../test/operator-transformations.test.mjs) for the [typed workflows](../src/operator-transformations.ts) and the five Window experiments.
 
 ```bash
 npm ci

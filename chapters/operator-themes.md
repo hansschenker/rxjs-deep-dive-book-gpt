@@ -46,7 +46,7 @@ Start each row with the learner’s question. The first name in the right column
 | --- | --- | --- |
 | Boundaries | Where should I start or stop passing values? | `take`, `skip`, `takeLast`, `skipLast`, `takeWhile`, `skipWhile`, `takeUntil`, `skipUntil` |
 | Sequencing | What should come before or after this sequence? | `startWith`, `endWith`, `concatWith`, `concat` |
-| Segmentation | When does each Batch or live Chunk open and close? | `buffer`, `bufferCount`, `bufferTime`, `bufferToggle`, `bufferWhen`, `window`, `windowCount`, `windowTime`, `windowToggle`, `windowWhen` |
+| Segmentation | Which values belong together, and do I need a Batch or a live Window? | `buffer`, `bufferCount`, `bufferTime`, `bufferToggle`, `bufferWhen`, `window`, `windowCount`, `windowTime`, `windowToggle`, `windowWhen` |
 | Routing | Which group or path should receive this value? | `groupBy`, `partition` |
 | Coordination | How do several inputs contribute to the output, and which input triggers it? | `combineLatestWith`, `withLatestFrom`, `zipWith`, `mergeWith`, `raceWith`, `combineLatest`, `zip`, `merge`, `race`, `combineLatestAll` (`combineAll`), `zipAll` |
 
@@ -75,7 +75,7 @@ Start each row with the learner’s question. The first name in the right column
 
 **Selection or a boundary?** Try 2, 5, 3 with “less than four”. `filter` delivers 2 and 3. `takeWhile` delivers 2 and closes at 5. The same predicate answers a different question. The boundary changes the [lifetime of the connection](algebra.md#1-completion-can-become-a-value).
 
-**Segmentation or routing?** Each bus departure closes a Batch of ticket sales. `buffer` delivers the finished Batch as an array. `window` exposes a live Chunk that a reader can follow while sales arrive. If the question is which route each sale belongs to, use `groupBy` with a route key.
+**Segmentation or routing?** Each bus departure closes a Batch of ticket sales. `buffer` delivers the finished Batch as an array. `window` opens [a Window into Time](operator-transformations.md#a-window-into-time) so the reader can follow each sale as it happens. If the question is which route each sale belongs to, use `groupBy` with a route key.
 
 **Coordination or concurrency?** If we already have temperature and humidity readings, decide [which values belong together](receipts.md). If each station selection creates a new lookup, decide [which work may remain active](04-first-principles.md#a-three-level-teaching-model). An operator such as `mergeScan` raises two questions at once. It remembers state and admits overlapping Branches.
 

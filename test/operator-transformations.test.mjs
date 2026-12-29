@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EMPTY, delayWhen, filter, from, map, materialize, pairwise } from 'rxjs'
+import {
+  EMPTY, bufferCount, bufferTime, bufferToggle, delayWhen, filter, from, map,
+  materialize, mergeMap, pairwise, share, tap, windowCount, windowTime, windowToggle
+} from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 import {
   peakAtClose, peakSoFar, sharePairs, shareReadings
@@ -57,6 +60,71 @@ test('9 · Independent durations can reorder readings and an empty duration drop
       .toBe('22ms b 19ms d 2ms a 4ms |', counts)
   })
 })
+
+test('9 · A Window into Time · Moving only the 11 changes the live trace and leaves the Batch identical', () => {
+  clock().run(({ cold, expectObservable, expectSubscriptions }) => {
+    for (const [input, live] of [
+      ['10ms a 9ms b 9ms c 9ms d 9ms |', '10ms a 9ms b 9ms c 4ms |'],
+      ['10ms a 14ms b 4ms c 9ms d 9ms |', '10ms a 14ms b 4ms c 4ms |']
+    ]) {
+      const station$ = cold(input, counts)
+      const shared$ = station$.pipe(share())
+      const opened = []
+      shared$.pipe(windowTime(35)).subscribe(window$ => opened.push(window$))
+      expectObservable(opened[0]).toBe(live, counts)
+      expectObservable(shared$.pipe(bufferTime(35))).toBe(
+        '35ms x 14ms (y|)', { x: [8, 11, 9], y: [10] })
+      expectSubscriptions(station$.subscriptions).toBe('^ 49ms !')
+    }
+  })
+})
+
+for (const [rule, windows, batches, end, batchTrace] of [
+  ['three readings', windowCount(3), bufferCount(3), '(c|)', '30ms x 19ms (y|)'],
+  ['35 ms', windowTime(35), bufferTime(35), 'c 4ms |', '35ms x 14ms (y|)']
+]) {
+  test('9 · A Window into Time · A reader joining at 15 ms misses 8 with ' + rule, () => {
+    clock().run(({ cold, expectObservable, expectSubscriptions }) => {
+      const station$ = cold(day, counts)
+      const shared$ = station$.pipe(share())
+      const opened = []
+      shared$.pipe(windows).subscribe(window$ => opened.push(window$))
+      assert.equal(opened.length, 1)
+      const first$ = opened[0]
+      expectObservable(first$).toBe('10ms a 9ms b 9ms ' + end, counts)
+      expectObservable(first$, '15ms ^').toBe('20ms b 9ms ' + end, counts)
+      expectObservable(first$, '15ms ^ 9ms !').toBe('20ms b', counts)
+      expectObservable(shared$.pipe(batches)).toBe(batchTrace, { x: [8, 11, 9], y: [10] })
+      expectSubscriptions(station$.subscriptions).toBe('^ 49ms !')
+    })
+  })
+}
+
+for (const [stop, live, batch, expected] of [
+  [25, '10ms a 9ms b 29ms |', '25ms x 24ms |', [8, 11]],
+  [35, '10ms a 9ms b 9ms c 19ms |', '35ms x 14ms |', [8, 11, 9]]
+]) {
+  test('9 · A Window into Time · Stop at ' + stop + ' ms closes the Window and delivers the Batch', () => {
+    const time = clock()
+    const lifetime = []
+    time.run(({ cold, hot, expectObservable, expectSubscriptions }) => {
+      const station$ = cold(day, counts)
+      const shared$ = station$.pipe(share())
+      const start$ = hot('5ms s')
+      const stop$ = hot(stop + 'ms e')
+      const windows$ = shared$.pipe(windowToggle(start$, () => stop$))
+      const batches$ = shared$.pipe(bufferToggle(start$, () => stop$))
+      const readings$ = windows$.pipe(mergeMap(window$ => {
+        lifetime.push(['open', time.now()])
+        return window$.pipe(tap({ complete: () => lifetime.push(['close', time.now()]) }))
+      }))
+      expectObservable(readings$).toBe(live, counts)
+      expectObservable(batches$).toBe(batch, { x: expected })
+      expectSubscriptions(station$.subscriptions).toBe('^ 49ms !')
+    })
+    assert.deepEqual(lifetime, [['open', 5], ['close', stop]])
+  })
+}
 
 for (const [build, late] of [
   [shareReadings, '40ms z 9ms |'],
