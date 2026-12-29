@@ -123,6 +123,25 @@ Check the first two rows with **2, 3, 6**. The position is **1** and the value i
 
 **How often does a completed name identify one row?** The [reference snapshot](https://github.com/hansschenker/rxjs-composable-behaviors/blob/3d4e77678ba68b3347739c54653623f2170294c2/operator-names.md) has 114 operator rows and 10 configuration examples. Grouping by the exact proposed name gives 115 names. Of these, 106 lead to one row and nine lead to two. For instance, `mergeMapAll` finds both `mergeMap` and its alias [`flatMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/flatMap.ts). Check the accepted arguments when two spellings remain. If no row matches, the tables may need another configuration example, or the intention may call for a pipeline.
 
+### Test the name in both directions
+
+Hans proposes using the operator search to test the naming scheme itself. Give two readers the same vocabulary. Give one reader an intention and ask for a name. Give the other the name and ask for a prediction. Keep the **Behavior** column covered until both have answered.
+
+Try this intention. “Keep the latest edit. Restart the wait on every edit. If the input completes during the wait, deliver the pending edit immediately.” Does `debounceLatestTime` tell the second reader what to do at completion? Ask which part of the name, or which previously learned definition, supplies that answer.
+
+Use a separate connection for each run. A arrives at 0 ms and B at 3 ms. Both waits last 5 ms. Change only the source completion time.
+
+| Current teaching name | Source completes at 10 ms | Source completes at 4 ms |
+| --- | --- | --- |
+| [`debounceLatestTime`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/debounceTime.ts) | B at 8 ms, complete at 10 ms | B and completion at 4 ms |
+| [`auditLatestTime`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/audit.ts) | B at 5 ms, complete at 10 ms | B and completion at 5 ms |
+
+The first run reveals who starts the timer. The second reveals who can end the wait early. The same B reaches both readers, so a test that records only values misses both decisions.
+
+**Try two candidate endings.** Define `FlushOnComplete` as releasing a pending value immediately on normal source completion. Define `WaitOnComplete` as keeping an active deadline, then releasing the pending value and completing. Test `debounceLatestTimeFlushOnComplete` and `auditLatestTimeWaitOnComplete` with another reader. Now cancel the reader at 2 ms. Neither ending applies. The reader receives no value and no completion.
+
+Keep a shorter name if the shared definition of its parts already predicts both runs. If readers must guess the same decision, make that decision explicit and repeat the test. The candidates above are for comparison. The reference tables retain their current names.
+
 ## Reading the two tables
 
 The left column links to the RxJS 7.8.2 source. **Use the original names in code.** The middle column gives our teaching names for the default policies. Cover **Behavior**, predict the result and reveal the hint to check your answer. Some names already carry the intended meaning. Four aliases are included, so the 114 spellings represent 110 exported functions. Older overloads can differ even when the proposed names agree.
