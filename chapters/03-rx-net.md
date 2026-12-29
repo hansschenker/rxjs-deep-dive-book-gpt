@@ -84,9 +84,28 @@ In C#, a delegate is already a value representing callable code. Outside the dec
 
 F# already offered first-class events in 2006. Don Syme recounts that this work influenced Wes Dyer’s collaboration with Erik Meijer on Rx. Rx.NET gave .NET languages a shared interface for composing events **alongside other asynchronous sources**. The early JavaScript Rx lab taught the same move with Observable objects. Modern RxJS extends that reasoning to Promises.
 
-First-class status explains why we can pass a source around. **Composition** goes a step further. Combining several sources produces another source that can participate in the next operation. The combined source can in turn be named, stored, passed and returned.
-
 **Evidence** · [C# events, section 15.8](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#158-events) · [Syme, The Early History of F#, section 9.6](https://fsharp.org/history/hopl-final/hopl-fsharp.pdf#page=30) · [First-class event sources, CF-14](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-14.md)
+
+### Three ideas behind an RxJS query
+
+Can we ask for the first two useful edits while the traveller is still typing? [Chapter 2](02-linq.md#carry-the-question-into-javascript) asked that question of a recorded log. Three ideas let us ask it of a live search box.
+
+1. **First-class event sources.** We can hand the query a description of future edits, `edits$`, before the traveller has typed a single letter.
+2. **[From pull to push](#who-makes-the-next-move).** A loop asks an iterator for each edit. With the live source, we connect once and the browser delivers edits as the traveller types. Browser callbacks already worked this way. Rx makes the sequence itself available to a query.
+3. **Functional composition.** Each step returns an Observable that the next step can use. When one value leads to another sequence, [monadic bind](02-linq.md#does-having-sequence-operators-make-observable-a-monad) explains how to bring its results into the query. LINQ calls this operation `SelectMany`. In RxJS we can use `mergeMap` when Branches may overlap.
+
+How much of the query can we build from that last idea? Keep Chapter 2’s `trim` and `longEnough` functions. Let each edit contribute one value or none.
+
+| Usual spelling | Same result for these edits |
+| --- | --- |
+| `map(trim)` | `mergeMap(text => of(trim(text)))` |
+| `filter(longEnough)` | `mergeMap(query => longEnough(query) ? of(query) : EMPTY)` |
+
+The first row uses **unit** to put one value into a sequence and **bind** to combine the results. The second row needs one more idea. `EMPTY` lets a short query contribute nothing. The wider LINQ vocabulary also includes operations such as grouping and aggregation. The monad laws alone do not supply all of them.
+
+**Check the connection.** Put `take(2)` after both steps in each column. Send `"B"`, `" Be "`, `"Ber"` and `"Bern"` at 0, 40, 90 and 230 ms. In RxJS 7.8.2 with a virtual clock, both queries delivered Be at 40 ms and Ber at 90 ms. Both released their source connection at 90 ms. The traveller could keep typing.
+
+**Derivation** · [Meijer and Bierman, projection and selection, p. 57](https://gavinbierman.github.io/assets/pdf/cacm2011.pdf#page=9) · [Microsoft’s JavaScript lab, Return and SelectMany](https://download.microsoft.com/download/1/6/1/161ABC6D-2CBB-4BFF-B9D8-D28B799FA8D8/Rx%20HOL%20JavaScript.pdf#page=8)
 
 ### Which click is the first click?
 
