@@ -141,9 +141,19 @@ What does `share()` share here? The listener on the button. The two receivers st
 
 ### Is the channel still there when everyone leaves?
 
-When the traveller chooses a station, must the station finder know which displays are open? In a **publish–subscribe** system it can send the station name to a channel. Each interested receiver subscribes to that channel. The sender can keep publishing as receivers come and go.
+First, what did RxJS establish in the button example? **Calling `subscribe()` connects an observer to an Observable.** With `fromEvent(button, 'click')`, that connection takes the form of a registered listener. Calling `unsubscribe()` on the returned `Subscription` removes that listener. No separate communication channel is required.
 
-For this experiment, use a plain RxJS `Subject<string>` as a live channel. The station finder calls `channel.next(name)`. Give the display and the counter the same `channel.asObservable()` so each can listen independently.
+Now suppose the station finder wants a single place to publish station names even as displays come and go. We can choose to add a shared channel. Compare the two steps in this experiment.
+
+```ts
+const channel = new Subject<string>()
+const stations$ = channel.asObservable()
+
+const display = stations$.subscribe(showStation)
+const counter = stations$.subscribe(countSelection)
+```
+
+The application creates the Subject once and uses it as a live **publish–subscribe channel**. The two calls to `subscribe()` establish two receiver connections. The station finder publishes each choice with `channel.next(name)`. What happens when both receivers leave?
 
 | What changes before the next selection? | Station sent | Display receives | Counter receives |
 | --- | --- | --- | --- |
@@ -156,7 +166,7 @@ Why did the display miss Luzern but receive Zürich? The channel stayed open wit
 
 **A channel can outlive every connection to it.** Calling `unsubscribe()` on one receiver’s subscription ends that connection. Calling `channel.complete()` ends the sequence for everyone still listening.
 
-**Compare** · [Publish-Subscribe Channel, Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html) · [Subject in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subject.ts)
+**Compare** · [Observable.subscribe in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts) · [Publish-Subscribe Channel, Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html) · [Subject in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subject.ts)
 
 *Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
 
