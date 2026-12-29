@@ -47,6 +47,19 @@ The familiar “collection over time” picture helps us understand `map`. In fu
 - **Combination and trigger.** Suppose the group shrinks to nine while nine bikes are available. Once both inputs have emitted, `combineLatestWith` lets either input update the answer. With the bike count as the source, `withLatestFrom` waits for a new bike reading. [Try changing the trigger.](receipts.md)
 - **Failure and a new attempt.** `catchError` can choose a replacement sequence. `retry` connects again after an error. A new attempt can fail or deliver values already seen. `defaultIfEmpty` responds to normal completion without a value.
 
+### What makes a window live?
+
+The first three bike counts are 8, 11 and 9. Can the dispatcher see 8 at 10 ms? That depends on **how the group is delivered**. A separate rule decides **when the group closes**.
+
+| Boundary | Live Window, with a reader connected from opening | Completed Batch |
+| --- | --- | --- |
+| Three readings | `windowCount(3)` opens at 0 ms and forwards 8 at 10 ms. The third reading closes it at 30 ms. | `bufferCount(3)` delivers [8, 11, 9] at 30 ms. |
+| 35 ms | `windowTime(35)` opens at 0 ms and forwards 8 at 10 ms. The clock closes it at 35 ms. | `bufferTime(35)` delivers [8, 11, 9] at 35 ms. |
+
+Both windows have a lifetime. Only the second has a preset duration. We use *Chunk* for the live sequence a reader can follow while the window is open.
+
+[Microsoft’s 2011 Rx.NET reference](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh212117%28v%3Dvs.103%29) documents `Window` overloads for elapsed time, element count and [opening and closing signals](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh211621%28v%3Dvs.103%29). [Bart De Smet explained in February 2011](https://stackoverflow.com/questions/4841635/how-to-use-the-new-bufferwithtimeorcount-in-rx-that-returns-iobservableiobserva) that Rx v1.0.2856.0 implemented the corresponding buffers by collecting each window with `ToList` inside `SelectMany`. That implementation makes the relationship easy to see. RxJS 7.8.2 implements [`bufferCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/bufferCount.ts) and [`windowCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/windowCount.ts) separately.
+
 ### What happens to work already in progress?
 
 Suppose each station choice asks for a fresh count. A second choice arrives while the first lookup is active. The projection describes a lookup. The flattening policy decides when to call the projection and which Branches can still answer.
