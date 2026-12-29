@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { NEVER, distinctUntilChanged, map, startWith, withLatestFrom } from 'rxjs'
+import {
+  EMPTY, NEVER, EmptyError, concatMap, distinctUntilChanged, exhaustMap,
+  firstValueFrom, lastValueFrom, map, mergeMap, startWith, switchMap, withLatestFrom
+} from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 import { bikeCount, canRide, createBoard, latestCount, totalBalance, updateBikes } from '../dist/frp.js'
 
@@ -108,4 +111,77 @@ test('8 · A second failure reaches the reader and ends this workflow', () => ru
   const result$ = latestCount(selected$, () => cold('--#'), () => cold('--#', {}, 'backup failed'))
   expectObservable(result$).toBe('----#', {}, 'backup failed')
   expectSubscriptions(selected$.subscriptions).toBe('^---!')
+}))
+
+test('8 · Two readers of one Promise get the same outcome even after a late rejection attempt', async () => {
+  const { promise, resolve, reject } = Promise.withResolvers()
+  const firstReader = promise.then(count => count)
+  resolve(2)
+  reject(new Error('Refresh failed'))
+  assert.equal(await firstReader, 2)
+  assert.equal(await promise, 2)
+})
+
+// Read the same recording three ways. The virtual clock governs the notifications
+// and subscription intervals. Await native Promise outcomes outside the clock.
+const readBern = (recording, failure) => run(({ cold, expectObservable, expectSubscriptions }) => {
+  const counts = { c: 2, r: 1 }
+  const bern$ = cold(recording, counts, failure)
+  const first = firstValueFrom(bern$)
+  const last = lastValueFrom(bern$)
+  expectObservable(bern$).toBe(failure ? '10ms c 19ms #' : '10ms c 19ms (r|)', counts, failure)
+  expectSubscriptions(bern$.subscriptions).toBe(['^ 9ms !', '^ 29ms !', '^ 29ms !'])
+  return Promise.allSettled([first, last])
+})
+
+test('8 · First and final counts answer different questions when Bern updates', async () => {
+  assert.deepEqual(await readBern('10ms c 19ms (r|)'), [
+    { status: 'fulfilled', value: 2 },
+    { status: 'fulfilled', value: 1 }
+  ])
+})
+
+test('8 · A failed refresh rejects only the request for a final count', async () => {
+  const failure = new Error('Refresh failed')
+  const [first, last] = await readBern('10ms c 19ms #', failure)
+  assert.deepEqual(first, { status: 'fulfilled', value: 2 })
+  assert.equal(last.status, 'rejected')
+  assert.equal(last.reason, failure)
+})
+
+test('8 · An empty sequence has neither a first nor a final count', async () => {
+  await assert.rejects(firstValueFrom(EMPTY), EmptyError)
+  await assert.rejects(lastValueFrom(EMPTY), EmptyError)
+})
+
+// Identical board values can conceal different connection lifetimes.
+const choices = [
+  [concatMap,   '10ms x 24ms (y|)', '^ 29ms !', '30ms ^ 4ms !'],
+  [mergeMap,    '10ms x 9ms y 9ms |', '^ 29ms !', '15ms ^ 4ms !'],
+  [switchMap,   '10ms x 9ms (y|)', '^ 14ms !', '15ms ^ 4ms !'],
+  [exhaustMap,  '10ms x 19ms |', '^ 29ms !', []]
+]
+
+for (const [policy, replies, bernConnection, baselConnection] of choices) {
+  test('8 · ' + policy.name + ' when Basel arrives after a cached count', () => run(({
+    cold, expectObservable, expectSubscriptions
+  }) => {
+    const stations$ = cold('a 14ms b|', { a: 'Bern', b: 'Basel' })
+    const bern$ = cold('10ms x 19ms |', { x: 2 })
+    const basel$ = cold('5ms (y|)', { y: 3 })
+    const result$ = stations$.pipe(policy(station => station === 'Bern' ? bern$ : basel$))
+    expectObservable(result$).toBe(replies, { x: 2, y: 3 })
+    expectSubscriptions(bern$.subscriptions).toBe(bernConnection)
+    expectSubscriptions(basel$.subscriptions).toBe(baselConnection)
+  }))
+}
+
+test('8 · A count followed by failure leaves the queued lookup unstarted', () => run(({
+  cold, expectObservable, expectSubscriptions
+}) => {
+  const bern$ = cold('10ms x 19ms #', { x: 2 }, 'offline')
+  const basel$ = cold('5ms (y|)', { y: 3 })
+  const result$ = cold('a 14ms b|').pipe(concatMap(id => id === 'a' ? bern$ : basel$))
+  expectObservable(result$).toBe('10ms x 19ms #', { x: 2 }, 'offline')
+  expectSubscriptions(basel$.subscriptions).toBe([])
 }))

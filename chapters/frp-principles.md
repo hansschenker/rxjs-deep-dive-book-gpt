@@ -107,7 +107,7 @@ The first subscriber starts this session. A late subscriber gets the latest answ
 
 ### Try the wrong trigger
 
-Change `combineLatest([bikes$, riders$])` to `bikes$.pipe(withLatestFrom(riders$))`. The board misses the change at 10 ms. That version answers a different question. *When a bike count arrives, can the current group ride?* The [ten tests](../test/frp.test.mjs) include both versions. Run them with `npm run build` and `node --test test/frp.test.mjs`.
+Change `combineLatest([bikes$, riders$])` to `bikes$.pipe(withLatestFrom(riders$))`. The board misses the change at 10 ms. That version answers a different question. *When a bike count arrives, can the current group ride?* The [chapter tests](../test/frp.test.mjs) include both versions. Run them with `npm run build` and `node --test test/frp.test.mjs`.
 
 > An event tells us what happened. State tells us what still holds. A pure function describes how the answer depends on that state.
 
@@ -125,14 +125,66 @@ The [playlist](https://www.youtube.com/playlist?list=PLMhMDErmC1TdBMxd3KnRfYiBV2
 | 5 10 · [Latency as an Effect 2](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws3.4Latency2.sc) | How can we continue when one eventual result succeeds or fails? |
 | 5 11 · [Combinators on Futures 1](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws3.5FutureCombinators1.sc) | Should we return a replacement value or start a backup lookup? |
 
-A Scala `Try[A]` represents a success or a failure. A `Future[A]` can be pending before it completes with either outcome. A sequence of station choices adds a further question. What should happen to work started by an earlier choice?
+### Latency, Failure and Multiplicity
+
+**Can a bike count be correct at 10 ms and the lookup still fail at 30 ms?** Bern’s board can show a cached count while the station checks the racks. Two friends might want the first count they can get. A dispatcher might need the final count after the check. The board should show every change.
+
+Three questions separate these requirements.
+
+- **Latency** · Can we describe what to do with a count before we have it?
+- **Failure** · How will we learn that the lookup failed, and what should happen next?
+- **Multiplicity** · Can the same connection deliver another count after the first?
+
+| What we hold | Can we still be waiting? | Successful values | How failure appears |
+| --- | --- | --- | --- |
+| A plain count, `A` | The count is already here | One | The value alone says nothing about a failed lookup |
+| Scala `Try[A]` | The attempt has finished | Zero or one | `Failure(exception)` instead of `Success(value)` |
+| Scala `Future[A]` | Yes, until it completes | At most one | The Future can complete with an exception |
+| JavaScript Promise, written `Promise<A>` in TypeScript | Yes, while pending | At most one | The Promise can reject with a reason |
+| One RxJS `Observable<A>` subscription | Yes, even between counts | Zero to many | An `error` ends delivery, possibly after earlier values |
+
+A Scala **Future** and a JavaScript **Promise** both let us observe a single outcome. Scala also has a `Promise[A]` that a producer can use to complete its associated Future. A Future or JavaScript Promise may stay pending. Once it has succeeded, a later failure cannot change that outcome. A second reader of the same Promise sees the same outcome.
+
+An Observable can deliver values synchronously or over time. It may complete without a count, fail, or stay open. A count is a `next` notification. The connection can still deliver a later count or an error. Even a Promise fulfilled with a whole list delivers that list as **one** value. To measure multiplicity, count how many times the reader receives a value.
+
+**Representing failure and recovering from it are separate decisions.** Scala’s `recoverWith`, JavaScript’s `.catch` and RxJS’s `catchError` let us choose a backup lookup. We can also let the failure reach the reader.
+
+A useful shorthand for this comparison is **one possible result + latency + failure** for a Future or Promise. For an Observable, add **multiplicity**. This describes what a reader can receive. [When work starts](03-rx-net.md#when-does-the-work-start) is a separate question.
+
+**Check the contracts** · [Scala Try](https://www.scala-lang.org/api/2.13.16/scala/util/Try.html) · [Scala Futures and Promises](https://docs.scala-lang.org/overviews/core/futures.html) · [JavaScript Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) · [RxJS 7.8.2 notifications and teardown](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subscriber.ts#L67-L130)
+
+#### Which count did we ask for?
+
+Run the same Bern recording three times, once per reader. Each connection starts at 0 ms, owns its work and receives the cached count of two at 10 ms. Change only the station’s response at 30 ms. Predict each outcome before reading across.
+
+| At 30 ms | Friends · first count | Dispatcher · final count | Board · full sequence |
+| --- | --- | --- | --- |
+| Bern reports one bike and completes | Fulfilled with 2 | Fulfilled with 1 | 2, then 1, then completion |
+| Bern fails during the check | Fulfilled with 2 | Rejected with the refresh error | 2, then the error |
+
+The friends’ connection closes at 10 ms. The dispatcher waits for normal completion because any count could be followed by another. If the source stays open after the cached count, the dispatcher keeps waiting. If it completes without any count, both conversions reject with `EmptyError` unless we supply a default.
+
+```ts
+const firstCount = firstValueFrom(counts$)
+const finalCount = lastValueFrom(counts$)
+```
+
+Both calls subscribe immediately. Here they start independent runs of an on-demand source. If we need one physical lookup for several readers, we must also decide [who shares the connection and when it closes](03-rx-net.md#is-the-channel-still-there-when-everyone-leaves).
+
+Run `npm run demo:frp` and compare the last two runs. The [demo](../src/frp-demo.ts) uses a virtual clock for the station. The [tests](../test/frp.test.mjs) check connection times on that clock and await the native Promises separately.
+
+**Inspect the conversions** · [Where firstValueFrom disconnects](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/firstValueFrom.ts#L56-L75) · [Why lastValueFrom waits](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/lastValueFrom.ts#L54-L76)
+
+### What if the first lookup fails?
+
+Return to one result per lookup. In this version the primary sends no cached count. We want a backup for the selected station if the primary fails.
 
 | What the supplied function returns | On success in Scala | On failure in Scala | One-result RxJS example |
 | --- | --- | --- | --- |
 | A value | `map` | `recover` | `map(format)` or `catchError(() => of(fallback))` |
 | A computation | `flatMap` | `recoverWith` | `mergeMap(nextStep)` or `catchError(() => backup(station))` |
 
-The comparison assumes a single successful value or one error from each lookup. A general Observable can also complete empty, emit repeatedly or remain silent. An RxJS `catchError` replaces the failed sequence. It does not retract earlier deliveries.
+An RxJS `catchError` replaces the failed sequence. Earlier deliveries remain visible to the reader.
 
 **Predict the winner.** Select Bern at 0 ms. Its primary lookup fails at 10 ms. The backup takes 20 ms. If we stay with Bern, the result arrives at 30 ms. Now select Basel at 15 ms. Its primary takes 5 ms. Which results should appear?
 
@@ -169,11 +221,24 @@ At 10 ms, `map` can already format Bern’s count for the board. At 15 ms, `conc
 
 Now let the reader leave at 25 ms. The connection to Bern closes and Basel never starts. The reader receives no completion.
 
-**Try changing one word.** With `mergeMap` in the first row, Basel starts at 15 ms and replies at 20 ms. Each displayed count still depends on its own lookup. The two lookups can now overlap.
+**Where does the policy enter?** So far we have seen two kinds of multiplicity. One station can report several counts. The traveller can also choose several stations. Formatting every count needs only `map`. A station choice can start another computation. What if a second choice arrives while the first lookup is active?
+
+Let the reader stay connected. Keep Bern’s cached count at 10 ms and normal completion at 30 ms. End the input at 16 ms, just after Basel is selected. Compare the [four runs](../test/frp.test.mjs).
+
+| Policy at 15 ms | Bern’s connection closes | Basel starts | Board receives after the cached count | Result completes |
+| --- | ---: | ---: | --- | ---: |
+| Queue · `concatMap` | 30 ms | 30 ms | 3 at 35 ms | 35 ms |
+| Allow overlap · `mergeMap` | 30 ms | 15 ms | 3 at 20 ms | 30 ms |
+| Only latest · `switchMap` | 15 ms | 15 ms | 3 at 20 ms | 20 ms |
+| Ignore while busy · `exhaustMap` | 30 ms | Never | No further count | 30 ms |
+
+**Can you tell merge from switch by watching the numbers?** Both display two bikes at 10 ms and three at 20 ms. Check Bern’s connection at 25 ms. `mergeMap` still listens to Bern. `switchMap` closed that connection at 15 ms. Switching cannot take back the count already displayed.
 
 > A value can start the next step in a calculation. Normal completion lets `concatMap` start the next waiting Branch.
 
-This gives us a broader description of RxJS. We compose computations that can produce zero or more values over time and can fail. We choose which work must wait.
+We can compose independent Futures or Promises concurrently too. The recurring decision here comes from a sequence of new choices, each of which can start a Branch while earlier work is still active.
+
+**Practise** · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/future-promise-observable.md#latency-failure-and-multiplicity) · [Three Essential Statements](https://github.com/hansschenker/rxjs-cse-glossary/blob/main/ESSENTIAL-STATEMENTS.md#latency-failure-and-multiplicity)
 
 **Check the rule** · [RxJS 7.8.2 sets concurrency to one](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatMap.ts#L78-L83) · [Where a value is forwarded and the queue advances](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L71-L121) · [Compare all four policies](04-first-principles.md#level-2--reactive-experiments)
 

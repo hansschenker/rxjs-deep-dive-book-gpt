@@ -121,6 +121,8 @@ That depends on what we give them.
 
 The callback tells the browser **what to do** on each click. A future represents **one eventual outcome**. JavaScript gives us a Promise for that purpose. An Observable lets us describe **a sequence of occurrences** and decide which ones matter. A DOM listener already handles repeated clicks. Rx lets us take the sequence of all clicks and derive a new one, such as the first click after each display opens.
 
+What if the first value arrives and the refresh then fails? [Compare the first count, the final count and the full sequence](frp-principles.md#latency-failure-and-multiplicity) on the bike board.
+
 Here is the history behind those choices. [Netscape’s 1996 guide](https://citeseerx.ist.psu.edu/document?doi=c592d0bbadb7b7bed6dd0eccc948c3a3f9e64010&repid=rep1&type=pdf#page=35) showed how to call a function from `onClick`. The [DOM Level 2 Events recommendation](https://www.w3.org/TR/2000/REC-DOM-Level-2-Events-20001113/events.html) specified listener registration and removal in 2000. [CommonJS participants discussed Promises in 2009](https://groups.google.com/g/commonjs/c/tFO0rDFYAmg/m/0kDHteaMRB8J). In February 2010, [Matthew Podwysocki](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-creating-observables/) used `FromDOMEvent` to observe mouse movements. [ECMAScript standardized Promise in 2015](https://262.ecma-international.org/6.0/#sec-promise-objects). The approaches grew alongside one another.
 
 Try the comparison with the Bern button in RxJS 7.8.2. Run these lines once, before A.

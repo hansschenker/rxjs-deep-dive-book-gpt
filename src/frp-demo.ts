@@ -1,4 +1,4 @@
-import { BehaviorSubject, Subject, type Subscription } from 'rxjs'
+import { BehaviorSubject, Subject, firstValueFrom, lastValueFrom, type Subscription } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 import { createBoard, latestCount, totalBalance, type BikeAction } from './frp.js'
 
@@ -74,3 +74,31 @@ const tryBackup = (changeStation: boolean) => {
 
 tryBackup(false)
 tryBackup(true)
+
+// Three independent runs of the same recorded lookup. Each reader owns its connection.
+const compareReadings = async (refreshFails: boolean) => {
+  console.log(refreshFails ? '\nBern · refresh fails' : '\nBern · refresh succeeds')
+  const time = new TestScheduler(() => {})
+  const outcomes = time.run(({ cold }) => {
+    const counts$ = cold<number>(
+      refreshFails ? '10ms c 19ms #' : '10ms c 19ms (r|)',
+      { c: 2, r: 1 }, new Error('Refresh failed')
+    )
+    counts$.subscribe({
+      next: count => console.log(time.now() + ' ms  Board shows ' + count),
+      error: (err: Error) => console.log(time.now() + ' ms  ' + err.message),
+      complete: () => console.log(time.now() + ' ms  Complete')
+    })
+    return Promise.allSettled([firstValueFrom(counts$), lastValueFrom(counts$)])
+  })
+
+  // The scheduler controls the source. Native Promise handlers run after the flush.
+  const [first, last] = await outcomes
+  const describe = (outcome: PromiseSettledResult<number>) =>
+    outcome.status === 'fulfilled' ? 'fulfilled with ' + outcome.value : 'rejected'
+  console.log('  First count · ' + describe(first))
+  console.log('  Final count · ' + describe(last))
+}
+
+await compareReadings(false)
+await compareReadings(true)
