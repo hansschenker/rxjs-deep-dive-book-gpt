@@ -6,6 +6,8 @@
 
 [Our RxJS Journey](chapters/00-our-rxjs-journey.md) follows two arrow keys from a game of Snake to a question about what a program should remember. The [illustrated introduction](editions/Our-RxJS-Journey.pdf) includes 60 links for readers who want to explore an example in depth. The plan below begins with the station search in [Chapter 1](chapters/01-history-and-evolution.md).
 
+[Our Third Step — Discovering the Principles of Reactive Computation](chapters/our-third-step.md) follows one intention through twelve questions and a test. Use its [seven steps](chapters/our-third-step.md#can-we-solve-a-fresh-scramble) again when you reach Chapter 21.
+
 ## How to read the plan
 
 Chapters 1–4 are available as a first draft. Chapters 5–24 below are a proposed route through the RxJS Endeavour. Each starts from an observable problem and ends with something the reader can check. The linked research gives the longer argument. Readers can follow the book without learning the notation of every research project.

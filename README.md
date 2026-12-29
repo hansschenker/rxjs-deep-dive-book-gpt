@@ -17,6 +17,8 @@ A snake is moving right. You press **Up**, then **Left**, before the clock ticks
 
 The nine-page guide traces our early experiments through 26 December 2026. Its 60 links open the original explanations, code and labs. Use pages 1 and 8 for a quick overview, or try the train experiment on page 9. The introduction precedes Part I, whose page numbers stay the same.
 
+[Our Third Step — Discovering the Principles of Reactive Computation](chapters/our-third-step.md) takes the cube analogy into a station search. Can a reply be too fast? Predict what happens at 500 ms, then check [six experiments](test/our-third-step.test.mjs) and try the [course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/our-third-step.md).
+
 ## To the reader
 
 A traveller types **Bern**. The list shows Bern. Then Berlin appears. Two requests succeeded and the screen is wrong.

@@ -150,6 +150,8 @@ We faced a similar puzzle in Snake and the station finder. Two inputs arrive clo
 
 How will we know we’ve taught it well? Scramble the cube again and ask the learner, “Which move would you make next, and why?”
 
+[Our Third Step — Discovering the Principles of Reactive Computation](our-third-step.md) gives you a fresh scramble. A traveller asks us to cancel immediately and wait 300 ms. Which part of the search has to wait?
+
 In Snake, we asked which turn still counts. In the station finder, we’ll ask which reply still counts. The first clue is a single letter.
 
 **[Begin Chapter 1 · How did Berlin get back on the screen?](01-history-and-evolution.md#how-did-berlin-get-back-on-the-screen)**

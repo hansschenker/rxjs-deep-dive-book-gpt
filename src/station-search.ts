@@ -32,12 +32,13 @@ export const firstInWindow = (input$: Observable<string>) =>
   input$.pipe(throttleTime(100))
 
 // 4. Which event invalidates the previous answer?
-export const latestAfterSilence = (input$: Observable<string>, lookup: Lookup) =>
-  input$.pipe(debounceTime(100), switchMap(lookup))
+// Chapter 4 uses 100 ms. Our Third Step changes the wait to 300 ms.
+export const latestAfterSilence = (input$: Observable<string>, lookup: Lookup, quietMs = 100) =>
+  input$.pipe(debounceTime(quietMs), switchMap(lookup))
 
-export const latestOnEdit = (input$: Observable<string>, lookup: Lookup) =>
+export const latestOnEdit = (input$: Observable<string>, lookup: Lookup, quietMs = 100) =>
   input$.pipe(
     switchMap(query =>
-      timer(100).pipe(switchMap(() => lookup(query)))
+      timer(quietMs).pipe(switchMap(() => lookup(query)))
     )
   )
