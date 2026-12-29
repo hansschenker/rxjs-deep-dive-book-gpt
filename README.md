@@ -101,6 +101,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Why did the second reader start at four?](chapters/fizz-buzz.md) Anna saves her first FizzBuzz answer. Ben plays three rounds. How can Anna’s saved result now contain six answers? Run `npm run demo:fizz-buzz` and change how each reader keeps history. [TypeScript](src/fizz-buzz.ts) · [Six tests](test/fizz-buzz.test.mjs)
 
+### Functional Reactive Programming · A companion to Chapter 8
+
+[Can the group ride together?](chapters/frp-principles.md) Follow two accounts from the Scala worksheets into RxJS. Then predict why a bike station changes its answer even though no bike moved. Follow Erik Meijer’s [five lessons on effects and Futures](chapters/frp-principles.md#experiment-3--where-do-failure-and-latency-go) through a failed lookup and a change of station. Run `npm run demo:frp`. [TypeScript](src/frp.ts) · [Ten tests](test/frp.test.mjs)
+
 ### Choosing by theme · A companion to Chapter 9
 
 [What is the main theme of an RxJS operator?](chapters/operator-themes.md) A single search box can raise questions about projection, state and concurrency. Find the learner’s question in a map of 21 themes covering 114 operator names. Then test the difference between filtering values and closing a connection.

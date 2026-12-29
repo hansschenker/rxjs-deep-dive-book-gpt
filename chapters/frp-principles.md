@@ -1,0 +1,161 @@
+# Principles of Functional Reactive Programming in RxJS
+
+[Book](../README.md) · [Chapter 8](../journey.md#8--state-remembers-a-history) · [TypeScript](../src/frp.ts) · [Demo](../src/frp-demo.ts) · [Tests](../test/frp.test.mjs)
+
+*Companion to Chapter 8 · RxJS 7.8.2 · Hans Schenker, author and teaching direction · ChatGPT (OpenAI), AI co-author*
+
+Two bikes are waiting at the station. Three friends want to ride together. The board says **No**. One friend decides to walk. No bike has moved. Should the board change?
+
+If the board listens only for bikes being borrowed or returned, it will stay wrong until the next bike moves. To answer the question, the board needs to know **what is true now** about both the bikes and the riders.
+
+## Intuition · From the Scala course to RxJS
+
+Watch the [Scala lectures](https://www.youtube.com/playlist?list=PLMhMDErmC1TdBMxd3KnRfYiBV2ELvLyxN) alongside the [companion repository](https://github.com/vasnake/Principles-of-Reactive-Programming). The most revealing comparison is between two versions of the same bank account example.
+
+- In [worksheet 2.7](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws2.7ClassicObserver.sc#L52-L94), each account announces a change. A subscriber reads the balances and updates a stored total.
+- In [worksheet 2.8](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws2.8FRP.sc#L104-L145), the total is defined as a signal that depends on the account balances. A further signal can use that total.
+- [Worksheet 2.9](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws2.9FRPImplementation.sc) and the [calculator’s Signal implementation](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/w2/calculator/src/main/scala/calculator/Signal.scala#L5-L44) show how reading a signal while evaluating an expression records a dependency. When an input changes, the implementation can reevaluate the affected expression.
+
+A **deposit** happens at a particular time. A **balance** still has a value between deposits. The **total** is a value we derive from the balances. If a reader arrives between deposits, what should that reader see?
+
+The [original FRP work of Elliott and Hudak](https://conal.net/papers/icfp97/) distinguishes events from time-varying values called behaviors. Here we use the Scala course’s discrete signals. An RxJS Observable describes a sequence of notifications. To model a current value, we decide how it starts, what updates it and what a new reader sees.
+
+### Experiment 1 · Who updates the total?
+
+Start both accounts at zero. Put 20 in A, put 30 in B, then take 10 out of B. Write down the two balances before predicting the total.
+
+| What happened | A | B | Total |
+| --- | ---: | ---: | ---: |
+| Open both accounts | 0 | 0 | 0 |
+| Deposit into A | 20 | 0 | 20 |
+| Deposit into B | 20 | 30 | 50 |
+| Withdraw from B | 20 | 20 | 40 |
+
+Here is our two-account adaptation using the worksheet’s signal API. The parentheses read the current balances.
+
+```scala
+val total = Signal { a.balance() + b.balance() }
+```
+
+In RxJS, we name the two dependencies explicitly. Each input supplies **balances**, so B supplies its new balance of 20 after the withdrawal.
+
+```ts
+const total$ = combineLatest([a$, b$]).pipe(
+  map(([a, b]) => a + b)
+)
+```
+
+The [demo](../src/frp-demo.ts) uses two `BehaviorSubject` inputs initialized to zero. Once each source has supplied a balance, either can trigger the calculation. A reader subscribes to the result to receive new totals. If the inputs were individual transactions, we would first need a rule for accumulating a balance.
+
+## Specification · Can we ride together?
+
+Return to the bike station. It has three docks and opens with two bikes. The group starts with three riders. The two live inputs are borrow or return requests and changes to the group size. The simulation ignores attempts to borrow at zero or return at three. The board shows whether everyone can ride.
+
+| Principle | Decision in our program |
+| --- | --- |
+| Describe events as values | Each request carries `'borrow'` or `'return'`. A group change carries the new size. |
+| Keep the rules pure | `updateBikes` computes a new count. `canRide` compares two numbers. Both can be tested without RxJS. |
+| Remember the necessary history | `scan` carries the count forward. `startWith` makes the opening count visible immediately. |
+| Derive a value from its dependencies | `combineLatest` reacts to either input. `map` applies the same rule after every change. |
+| Distinguish state changes from visible changes | `distinctUntilChanged` suppresses a repeated Yes or No after the calculation. |
+| Separate the calculation from effects | A board and a phone each decide how to display an answer. Neither changes the count. |
+| Make ownership explicit | Both displays subscribe to the same shared result. When the last display disconnects, RxJS releases both live input connections. |
+
+### Experiment 2 · Which changes matter?
+
+Use the same comparison function you would use to answer the question just once. The two inputs are named `actions$` and `groupChanges$` in the [TypeScript implementation](../src/frp.ts).
+
+```ts
+const canRide = (bikes: number, riders: number) => bikes >= riders
+
+const bikes$ = actions$.pipe(scan(updateBikes, 2), startWith(2))
+const riders$ = groupChanges$.pipe(startWith(3))
+
+const answer$ = combineLatest([bikes$, riders$]).pipe(
+  map(([bikes, riders]) => canRide(bikes, riders)),
+  distinctUntilChanged(),
+  shareReplay({ bufferSize: 1, refCount: true })
+)
+```
+
+Why write 2 twice? The seed in `scan` tells the first borrow how many bikes are available. `startWith(2)` tells the first reader the opening count even if nobody borrows a bike.
+
+### Where does monadic composition enter?
+
+`updateBikes` is a first-class function. We pass it to the higher-order function `scan`. The board then combines **two existing inputs**. There is no need to start a new computation for each value.
+
+Now let travellers choose a station. A function `feedFor(station)` returns an Observable. Each selection determines **which computation comes next**, as in [Chapter 2’s dependent queries](02-linq.md#from-a-query-to-departures). In RxJS we also choose a policy. Use `switchMap(feedFor)` when the board should leave the previous station’s feed as soon as a new one is selected.
+
+## Verification · Follow both displays
+
+Run `npm ci` once in the book directory, then `npm run demo:frp`. Time in the station example comes from a virtual clock. A dash means no new delivery.
+
+| Time | What happened | Bikes | Riders | Board receives | Phone receives |
+| --- | --- | ---: | ---: | --- | --- |
+| 0 ms | Board opens | 2 | 3 | No | — |
+| 10 ms | One friend walks | 2 | 2 | Yes | — |
+| 15 ms | Phone joins | 2 | 2 | — | Yes |
+| 20 ms | A bike is borrowed | 1 | 2 | No | No |
+| 25 ms | Board closes | 1 | 2 | — | — |
+| 30 ms | A bike returns | 2 | 2 | — | Yes |
+| 40 ms | Another bike returns | 3 | 2 | — | — |
+| 50 ms | Phone closes | 3 | 2 | — | — |
+
+**Why is 40 ms interesting?** The count changes to three while the answer stays Yes. Borrow one bike now and two remain. Only a second borrow changes the answer to No. A quiet display can hide a change the calculation must remember.
+
+The first subscriber starts this session. A late subscriber gets the latest answer. When the last subscriber leaves while the sources are still live, the shared session ends. A later connection starts a fresh simulation with the opening values. A real station would need a fresh inventory snapshot or an owner that remains connected.
+
+### Try the wrong trigger
+
+Change `combineLatest([bikes$, riders$])` to `bikes$.pipe(withLatestFrom(riders$))`. The board misses the change at 10 ms. That version answers a different question. *When a bike count arrives, can the current group ride?* The [ten tests](../test/frp.test.mjs) include both versions. Run them with `npm run build` and `node --test test/frp.test.mjs`.
+
+> An event tells us what happened. State tells us what still holds. A pure function describes how the answer depends on that state.
+
+## Experiment 3 · Where do failure and latency go?
+
+The board now needs to look up a station’s bike count. Can the first lookup fail? Can a different station be selected while we wait? Erik Meijer’s lessons give us a vocabulary for both questions.
+
+The [playlist](https://www.youtube.com/playlist?list=PLMhMDErmC1TdBMxd3KnRfYiBV2ELvLyxN) labels below correspond to the [companion repository’s Week 3 worksheets](https://github.com/vasnake/Principles-of-Reactive-Programming#video-lectures). The bike examples are our adaptations.
+
+| Playlist label and worksheet | Question to ask while watching |
+| --- | --- |
+| 5 7 · [Monads and Effects 1](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws3.1Monads1.sc) | A lookup promises a count. How does its result type tell us it might fail? |
+| 5 8 · [Monads and Effects 2](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws3.2Monads2.sc) | With `Try`, what happens to the next step if the previous one failed? |
+| 5 9 · [Latency as an Effect 1](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws3.3Latency1.sc) | What changes when the count must travel over a network? |
+| 5 10 · [Latency as an Effect 2](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws3.4Latency2.sc) | How can we continue when one eventual result succeeds or fails? |
+| 5 11 · [Combinators on Futures 1](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws3.5FutureCombinators1.sc) | Should we return a replacement value or start a backup lookup? |
+
+A Scala `Try[A]` represents a success or a failure. A `Future[A]` can be pending before it completes with either outcome. A sequence of station choices adds a further question. What should happen to work started by an earlier choice?
+
+| What the supplied function returns | On success in Scala | On failure in Scala | One-result RxJS example |
+| --- | --- | --- | --- |
+| A value | `map` | `recover` | `map(format)` or `catchError(() => of(fallback))` |
+| A computation | `flatMap` | `recoverWith` | `mergeMap(nextStep)` or `catchError(() => backup(station))` |
+
+The comparison assumes a single successful value or one error from each lookup. A general Observable can also complete empty, emit repeatedly or remain silent. An RxJS `catchError` replaces the failed sequence. It does not retract earlier deliveries.
+
+**Predict the winner.** Select Bern at 0 ms. Its primary lookup fails at 10 ms. The backup takes 20 ms. If we stay with Bern, the result arrives at 30 ms. Now select Basel at 15 ms. Its primary takes 5 ms. Which results should appear?
+
+```ts
+const count$ = stations$.pipe(
+  switchMap(station => defer(() => primary(station)).pipe(
+    catchError(() => backup(station)),
+    map(bikes => ({ station, bikes }))
+  ))
+)
+```
+
+The chosen policy is **only the latest station**. The backup belongs to Bern’s Branch. Switching to Basel at 15 ms closes that whole Branch. In the [virtual-time test](../test/frp.test.mjs) only Basel appears, with three bikes at 20 ms. Both lookups are on demand, without sharing. Closing a real request also depends on the adapter’s teardown. If both lookups fail for the selected station, the error ends this example.
+
+**Read further** · [Scala Futures and Promises](https://docs.scala-lang.org/overviews/core/futures.html) · [RxJS catchError](https://rxjs.dev/api/operators/catchError) · [Chapter 4 on cancellation](04-first-principles.md#what-did-we-actually-cancel)
+
+### Continue with the worksheets
+
+| Worksheet | What to look for |
+| --- | --- |
+| [Monads](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws06Monads.sc#L5-L32) | Derive `map` from unit and bind, then compare [our RxJS derivation](03-rx-net.md#three-ideas-behind-an-rxjs-query). |
+| [From Iterables to Observables](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws4.2Iterables2Observables.sc) | Who decides when the next value arrives? |
+| [Rx operators](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws4.5RXOperators.sc) | What changes when one input starts another sequence? |
+| [Subscriptions](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/66b432473a81342569394c331fc092b8f39505de/worksheets/src/main/scala/ws4.6Subscriptions.sc) | At 25 ms, who still needs the bike count? |
+
+**Further reading** · [EPFL lecture description](https://graphsearch.epfl.ch/en/lecture/0_egv9r9v5) · [CF-21, Values, Events and Behaviors](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-21.md#values-events-and-behaviors) · [CF-22, the engine and its world](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-22.md) · [RxJS combineLatest](https://rxjs.dev/api/index/function/combineLatest) · [withLatestFrom](https://rxjs.dev/api/operators/withLatestFrom) · [shareReplay in 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/shareReplay.ts)

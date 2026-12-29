@@ -43,6 +43,8 @@ Compare a saved list, an interval and a button. Describe what exists before subs
 
 Turn button clicks into actions. Merge additions and removals, then use a pure update function and `scan` to obtain a stream of models. Show exactly when the initial model becomes visible. Introduce feedback by asking which later action a full station should cause.
 
+[Principles of Functional Reactive Programming in RxJS](chapters/frp-principles.md) compares the Scala course’s account signals with an RxJS total. Then two displays share a bicycle count. What should change when one rider decides to walk?
+
 **Explore further** · [First Principles](https://github.com/hansschenker/rxjs-from-first-principles) · [Functional programming](https://github.com/hansschenker/rxjs-fp) · [State machines](https://github.com/hansschenker/rxjs-statemachine) · [Communication](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-16.md)
 
 ## Part III · Decide what should flow, when and to whom
