@@ -345,6 +345,33 @@ A reader of `branches$` receives Observables. A reader of `stations$` receives s
 
 **Read further** · [Haskell 2010, sections 3.11 and 3.14](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html) · [List bind in the Standard Prelude](https://www.haskell.org/onlinereport/haskell2010/haskellch9.html) · [GHC’s generalisation to monad comprehensions](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/monad_comprehensions.html) · [RxJS 7.8.2 event subscription and teardown](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/fromEvent.ts#L291-L300) · [Branch admission and completion](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L52-L121)
 
+### From a query to departures
+
+A traveller enters **Ber**. For every station we find, show its next departure. We already have two functions. Can we make a third one from them?
+
+| Function | Accepts | Returns |
+| --- | --- | --- |
+| `lookup` | Search text | `Observable<Station>` |
+| `departuresFor` | One station | `Observable<Departure>` |
+| `departuresForQuery` | Search text | `Observable<Departure>` |
+
+Here we use `type Station = string` for a station name. Why does `departuresFor(lookup(q))` fail? The timetable needs one station. The search gives us a sequence of possible matches. **Bind** lets each match determine the next computation and brings its results into one output sequence.
+
+```ts
+const departuresForQuery = (q: string) =>
+  lookup(q).pipe(mergeMap(departuresFor))
+```
+
+We can now hand `departuresForQuery` to another part of the program just as we handed it `lookup`. A saved search and a live search box can both use it. Neither caller needs to know how the station names were found.
+
+This is the idea behind **Kleisli composition**. Two functions of the forms `A → M<B>` and `B → M<C>` give us another function of the form `A → M<C>`. The letter `M` stays the same. Here it stands for `Observable`. The next section asks which laws this way of combining functions should obey.
+
+**Does dependency mean waiting in line?** In a simulated lookup, Bern arrives at 10 ms and Berlin at 20 ms. Bern’s departure lookup takes 40 ms. Berlin’s takes 5 ms. Each lookup emits one departure and completes. Predict which one the traveller sees first.
+
+In our RxJS 7.8.2 virtual-time check, Berlin’s departure arrived at **25 ms**, then Bern’s at **50 ms**. Each lookup waited for its own station. We chose `mergeMap` to let the two Branches overlap. In a separate run, leaving at 30 ms released the pending Bern subscription. Each run used its own on-demand sources without sharing.
+
+**Explore** · [Kleisli composition defined using bind](https://downloads.haskell.org/ghc/8.0-latest/docs/html/libraries/base-4.9.1.0/src/Control-Monad.html) · [RxJS 7.8.2 mergeMap](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeMap.ts) · [Rx.NET and the monad laws](https://introtorx.com/chapters/algebraic-underpinnings)
+
 ### Does having sequence operators make Observable a monad?
 
 The station finder can filter queries, transform text and count replies. Which of those operations tells us whether we can regroup two dependent searches safely?
