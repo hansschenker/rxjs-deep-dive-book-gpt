@@ -121,7 +121,7 @@ Try “Find the first odd number.” Compose `filter` + `Take` + `First`. Search
 
 Check the first two rows with **2, 3, 6**. The position is **1** and the value is **3**. With **2, 4, 6** followed by completion, the four rows give **−1**, **undefined**, **EmptyError** and **0**, respectively. The last choice puts `OrDefault` in the name and the actual fallback in the argument list.
 
-**How often does a completed name identify one row?** The [reference snapshot](https://github.com/hansschenker/rxjs-composable-behaviors/blob/3d4e77678ba68b3347739c54653623f2170294c2/operator-names.md) has 114 operator rows and 10 configuration examples. Grouping by the exact proposed name gives 115 names. Of these, 106 lead to one row and nine lead to two. For instance, `mergeMapAll` finds both `mergeMap` and its alias [`flatMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/flatMap.ts). Check the accepted arguments when two spellings remain. If no row matches, the tables may need another configuration example, or the intention may call for a pipeline.
+**How often does a completed name identify one row?** The [reference snapshot](https://github.com/hansschenker/rxjs-composable-behaviors/blob/41277d29f8fbce9fa694a7cdeb35388f67b502a6/operator-names.md) has 114 operator rows and 10 configuration examples. Grouping by the exact proposed name gives 115 names. Of these, 106 lead to one row and nine lead to two. For instance, `mergeMapAll` finds both `mergeMap` and its alias [`flatMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/flatMap.ts). Check the accepted arguments when two spellings remain. If no row matches, the tables may need another configuration example, or the intention may call for a pipeline.
 
 ### Test the name in both directions
 
@@ -202,7 +202,7 @@ The left column links to the RxJS 7.8.2 source. **Use the original names in code
 
 We use the [Reactive Semantic Matrix](https://github.com/hansschenker/rxjs-rsm/blob/e45f3b8256e9f5c1db34e236e4a11fb1203a6410/matrix.json) to give each name one place. A required time dependency takes precedence, including cases that also use values. A policy that only becomes time-dependent with optional settings is grouped by its default. The two groups are a teaching choice.
 
-In these tables, `Signal` takes a Control Source directly, `When` takes a selector or factory, and `Time` points to a clock. With `…AllOnSourceComplete`, the source that must complete is the one supplying Branches. For the seven pipeable names `combineLatest`, `concat`, `merge`, `onErrorResumeNext`, `partition`, `race` and `zip`, use the [rxjs/operators entry point](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/operators/index.ts). Their names have a different role at the package root.
+In these tables, `Signal` takes a Control Source directly, `When` takes a function that selects or creates a Control Source, and `Time` points to a clock. With `…AllOnSourceComplete`, the source that must complete is the one supplying Branches. For the seven pipeable names `combineLatest`, `concat`, `merge`, `onErrorResumeNext`, `partition`, `race` and `zip`, use the [rxjs/operators entry point](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/operators/index.ts). Their names have a different role at the package root.
 
 Compare `zipWith` and `combineLatestWith`. The former pairs by position. The latter needs a first value from every input, then reacts to the latest arrival from any of them. That explains why the second belongs to the time group even without a clock. Similarly, `concatWith` follows a fixed list, while `concatMap` deals with new arrivals during an active Branch.
 
@@ -215,12 +215,23 @@ Read `retryOnErrorWhen` as three parts. **Retry** says what to do. **OnError** i
 | `On` + event | Which event or input activates the rule? | A named trigger such as `OnComplete`, `OnError` or `OnSource`. |
 | `When` | Who supplies the control rule? | A function that creates or selects a Control Source. |
 | `Signal` | Do we already have the Control Source? | The Control Source itself. |
+| `By` + criterion | What determines membership, pairing or connection lifetime? | A predicate, a key, a position or the active reader count. |
 
 Try a lookup that fails at 100 ms. Give each run a private connection and a virtual clock. With `retry(1)`, the next attempt starts at 100 ms. With [`retryWhen`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/retryWhen.ts) and a rule that delays each error by 200 ms, the Control Source emits at 300 ms. Disconnect at 200 ms and the next attempt never starts. The event and the permission to act can occur at different times.
 
 In [`bufferWhen`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/bufferWhen.ts), the function supplies a closing signal for each Batch. The operator determines how to use that signal. A Boolean test belongs to a different form, as in `takeWhile`.
 
-**One spelling has two roles.** In `scheduleDeliveryOn` and `scheduleConnectionOn`, a final `On` asks for a scheduler. Our [earlier vocabulary](https://github.com/hansschenker/rxjs-operator-renaming/blob/1b3e90f9427d1eeeb25717a63cb9f26b285816a5/naming-lessons.md#input-forms) already uses that convention. A builder can distinguish the roles by position. One possible refinement is to spell the scheduler form `OnScheduler`. The tables keep the current names.
+**Schedulers have their own spelling.** The [earlier vocabulary](https://github.com/hansschenker/rxjs-operator-renaming/blob/1b3e90f9427d1eeeb25717a63cb9f26b285816a5/naming-lessons.md#input-forms) used a final `On` for the scheduler argument. We now write `scheduleDeliveryOnScheduler` and `scheduleConnectionOnScheduler`. Read `OnScheduler` as one binding to the scheduler that handles delivery or connection. It leaves the event question open.
+
+### What does By decide?
+
+“Split the readings” gives us an action. We still need the output structure. Two paths for matching and nonmatching readings give `partitionByPredicate` (`partition`). A live group for each station gives `partitionByKeyIntoLiveGroups` (`groupBy`). Even a Boolean key can distinguish these cases. A partition offers two paths immediately. A group appears when its first value arrives.
+
+“Pair first with first, second with second” gives `ByIndex` without using the word “by”. If the inputs are already available, look up `combineByIndexWith` (`zipWith`). If a source supplies Branches and must complete before pairing starts, look up `combineByIndexAllOnSourceComplete` (`zipAll`). **Position decides which values belong together. Completion decides when to connect to the Branches.** Output still needs a value from each Branch.
+
+The fourth criterion governs a connection. In `connectByRefCount` (`refCount`), the first reader connects the shared source and the last reader leaving closes an active connection.
+
+The [executable naming rules](https://github.com/hansschenker/rxjs-composable-behaviors/blob/41277d29f8fbce9fa694a7cdeb35388f67b502a6/naming-rules.md) treat criterion, event and control as independent decisions. The [lookup examples](https://github.com/hansschenker/rxjs-composable-behaviors/blob/41277d29f8fbce9fa694a7cdeb35388f67b502a6/test/rules.test.mjs) include a useful check. “Retry when the source fails” gives the default `retryOnError`. “Delay each value by 200 ms” gives `delayEachTime`. The use case determines the decision even when its connecting words suggest another spelling.
 
 ## Value-based operators
 
@@ -347,8 +358,8 @@ A clock, a scheduler, a control signal or the relative progress of active Branch
 | [`timeInterval`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/timeInterval.ts) | `mapWithElapsedTime` | Attach time since last value or start |
 | [`retryWhen`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/retryWhen.ts) | `retryOnErrorWhen` | After error, retry on a signal |
 | [`repeatWhen`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/repeatWhen.ts) | `repeatOnCompleteWhen` | After completion, repeat on a signal |
-| [`observeOn`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/observeOn.ts) | `scheduleDeliveryOn` | Schedule delivery to the reader |
-| [`subscribeOn`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/subscribeOn.ts) | `scheduleConnectionOn` | Schedule connection to the source |
+| [`observeOn`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/observeOn.ts) | `scheduleDeliveryOnScheduler` | Schedule delivery to the reader |
+| [`subscribeOn`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/subscribeOn.ts) | `scheduleConnectionOnScheduler` | Schedule connection to the source |
 
 ## Selected configurations
 
@@ -371,7 +382,7 @@ Keep the numbers and functions in the arguments. Give distinct policies distinct
 
 From the book root run `npm ci`, `npm run demo:flattening` and `npm test`. Check when Ber loses its connection and when the queued lookup starts. The [course experiment](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/composable-behaviors.md#verification) also records projection calls.
 
-The [original analysis](https://github.com/hansschenker/rxjs-composable-behaviors/blob/3d4e77678ba68b3347739c54653623f2170294c2/README.md) and [two naming tables](https://github.com/hansschenker/rxjs-composable-behaviors/blob/3d4e77678ba68b3347739c54653623f2170294c2/operator-names.md) come from *RxJS Composable Behaviors*. Its [tests](https://github.com/hansschenker/rxjs-composable-behaviors/blob/3d4e77678ba68b3347739c54653623f2170294c2/test/operator-names.test.mjs) check the export inventory, alias pairs and selected traces. The names are our proposals. Readers can test them by covering **Behavior** and predicting the result from the proposed name.
+The [original analysis](https://github.com/hansschenker/rxjs-composable-behaviors/blob/41277d29f8fbce9fa694a7cdeb35388f67b502a6/README.md) and [two naming tables](https://github.com/hansschenker/rxjs-composable-behaviors/blob/41277d29f8fbce9fa694a7cdeb35388f67b502a6/operator-names.md) come from *RxJS Composable Behaviors*. Its [tests](https://github.com/hansschenker/rxjs-composable-behaviors/blob/41277d29f8fbce9fa694a7cdeb35388f67b502a6/test/operator-names.test.mjs) check the export inventory, alias pairs and selected traces. The names are our proposals. Readers can test them by covering **Behavior** and predicting the result from the proposed name.
 
 ## Essential Statements
 
