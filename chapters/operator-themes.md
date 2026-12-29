@@ -12,6 +12,8 @@ A traveller types **Be**, **Ber**, **Bern**. A single search box raises three di
 
 The **theme** is the question a family of operators helps us answer. The **policy** is the decision we make about that question. The **operator** expresses the decision in RxJS.
 
+Once you have a candidate, [ask what it transforms](operator-transformations.md). Does a second display need to remember its own previous reading, or can it share the first display’s calculation?
+
 ## Teach the question before the names
 
 | Theme | What stays the same? | What changes within the family? |

@@ -109,6 +109,8 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [What is the main theme of an RxJS operator?](chapters/operator-themes.md) A single search box can raise questions about projection, state and concurrency. Find the learner’s question in a map of 21 themes covering 114 operator names. Then test the difference between filtering values and closing a connection.
 
+[RxJS operators as transformations](chapters/operator-transformations.md) follows four bike counts through five calculations. A second display missed the reading of 11. How can it show “Down two” when 9 arrives? Move `share()` past `pairwise()` and compare [what both displays see](test/operator-transformations.test.mjs).
+
 ### Time as an input · A companion to Chapter 10
 
 [What survives a change of plan?](chapters/motion.md) follows a train symbol, a vehicle and a remote monitor. Run `npm run demo:motion`. Why can a train jump from 40 to 100 when both workflows cancel the same Branch? Release an accelerator between frames, then find out why five position reports produce just two gauge updates. [TypeScript](src/motion.ts) · [Tests](test/motion.test.mjs)

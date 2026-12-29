@@ -55,6 +55,8 @@ Begin with “stop adjacent repeats” and “show each station once”. Compare
 
 [Choose by theme](chapters/operator-themes.md). Ask what needs to change, what must be remembered and which work can overlap. The 21 teaching themes group the 114 names in our operator catalog by the question each helps answer.
 
+[RxJS operators as transformations](chapters/operator-transformations.md) asks what changes and what stays the same for one reading, a whole sequence and two overlapping readers. Predict who remembers the previous bike count.
+
 ### 10 · Time as an input
 
 Give four operators the same burst of pointer movements. Predict the first value, last value, silence and completion for each rule. Change the clock or replace a fixed delay with a control source. Distinguish scheduling the connection from scheduling the delivery of notifications.
