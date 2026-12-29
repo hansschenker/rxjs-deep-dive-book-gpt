@@ -142,6 +142,60 @@ The first run reveals who starts the timer. The second reveals who can end the w
 
 Keep a shorter name if the shared definition of its parts already predicts both runs. If readers must guess the same decision, make that decision explicit and repeat the test. The candidates above are for comparison. The reference tables retain their current names.
 
+### One name for the reader and the pipeline builder
+
+Hans proposes a priority for the **New name** column. Follow the formal rules of the vocabulary even when the result sounds awkward in English. The **Behavior** column can express the same decision in ordinary language.
+
+Consider the intention “Look up every edit, but let only the latest lookup answer.” The user needs to know whether an earlier reply can still reach the display. The [RxJS Construction Engine](https://github.com/hansschenker/rxjs-cse) needs enough information to select the right operator and request the right arguments.
+
+| Part of `switchMapAll` | What the reader predicts | What the builder needs |
+| --- | --- | --- |
+| `switch` | A new edit closes the previous Branch. | Select the latest-only policy. |
+| `Map` | Each admitted edit describes a lookup. | Require a projection from query to Branch. |
+| `All` | Replies reach one output sequence. | Flatten one level under that policy. |
+
+#### A rule we can check
+
+Restrict the first experiment to the default forms of four policies. Each input either supplies Branches directly or needs a projection. This gives four times two, **eight possible plans**.
+
+```text
+Policy ::= merge | concat | switch | exhaust
+Name   ::= Policy All | Policy Map All
+```
+
+Join the parts without spaces. For each plan, there must be exactly one canonical name. Reading that name back must recover the same policy and input form.
+
+$$
+\operatorname{decode}(\operatorname{encode}(p)) = p
+$$
+
+Here $p$ is a plan within the eight supported forms. Two different plans cannot share a name under this rule. Otherwise decoding that one name would have to return two answers. RxJS aliases can still refer to the same plan. The name records the slot for a projection. The application supplies the function that fills it.
+
+#### Build a step and check its behavior
+
+The [TypeScript example](../src/behavior-name.ts) uses a finite set of known names and the existing RxJS 7.8.2 operators. Given a sequence of query strings `queries$` and a function `lookup` that returns an Observable of replies, the example works in both directions.
+
+```ts
+const name = nameOf({ policy: 'switch', input: 'project' })
+// 'switchMapAll'
+
+const plan = planFor(name)
+// { policy: 'switch', input: 'project' }
+
+const replies$ = queries$.pipe(buildStep(name, lookup))
+// Same selected operator as queries$.pipe(switchMap(lookup))
+```
+
+The builder selects `switchMap` directly. It leaves the source, the lookup function and any sharing decision to the application. Connecting a reader activates this example. When Bern arrives at 100 ms, the old Branch closes before the new projection runs. A recorded reply alone cannot establish that the old Branch closed.
+
+From the book root, run `npm ci`, `npm run build` and `node --test test/behavior-name.test.mjs`. The [checks](../test/behavior-name.test.mjs) separate two questions. Do all eight plans survive the round trip through their names? Do the constructed steps deliver the predicted replies and close the predicted connections? The second question needs independent traces. A builder can spell a name correctly and still select the wrong operator.
+
+#### Which index?
+
+Apply the same standard to `filterTakeFirstIndexOrMinusOne`. For the sequence **2, 3, 6**, the first odd value has position **1** in the source and position **0** after filtering. RxJS `findIndex(odd)` returns **1**. Reading `filter` as an instruction to discard values before counting positions would give the wrong answer.
+
+One candidate spelling is `filterTakeFirstSourceIndexOrMinusOne`. Alternatively, define `Index` to mean the original source position throughout this family. Either rule must let a reader and a builder agree on **1**. The tables below retain the current names. The eight-form example does not yet construct this selection family.
+
 ## Reading the two tables
 
 The left column links to the RxJS 7.8.2 source. **Use the original names in code.** The middle column gives our teaching names for the default policies. Cover **Behavior**, predict the result and reveal the hint to check your answer. Some names already carry the intended meaning. Four aliases are included, so the 114 spellings represent 110 exported functions. Older overloads can differ even when the proposed names agree.
