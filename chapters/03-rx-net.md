@@ -275,6 +275,60 @@ Run `npm run demo:sources` in the book project. The program uses a local event t
 
 **Lab** · [Adapters and decision](../src/station-sources.ts) · [Runnable example](../src/sources-demo.ts) · [Checks](../test/station-sources.test.mjs) · [Rx.NET Merge](https://introtorx.com/chapters/combining-sequences)
 
+### The first ticket or the first destination?
+
+Two passengers scan tickets, A then B. Both lookups are already running. B answers **Basel** first. Later A answers **Bern**. One display must show the destination on the first ticket scanned. Another must show the first destination we learn. Which display can update while A is still pending?
+
+Four familiar operations help us phrase the two requests. In this table `read(id)` returns a Promise for a station name. The last row uses two inputs we can specify in advance.
+
+| Intention | JavaScript Promise | RxJS Observable |
+| --- | --- | --- |
+| Lift one plain ID (unit) | `Promise.resolve('A')` | `of('A')` |
+| Transform each name (map) | `namePromise.then(trim)` | `names$.pipe(map(trim))` |
+| Choose a lookup from an ID (bind) | `idPromise.then(read)` | `ids$.pipe(mergeMap(read))` if lookups may overlap |
+| Combine two independent results | `Promise.all([pA, pB])` | `forkJoin([a$, b$])` for the last values of two nonempty, successfully completing sources |
+
+A Promise returned from a `.then` handler determines the outcome of the next Promise. RxJS `map(read)` delivers the Promise **itself** as a value. To receive station names, we can use `mergeMap(read)`. It observes each returned Promise and forwards each successful reply as it arrives.
+
+Here is the prediction to check. Both displays use `firstValueFrom`, which subscribes immediately and disconnects at the first value. Each display has its own subscription to the IDs. They share the same two existing Promises.
+
+| What happens | First ticket · `map(read)` | First destination · `mergeMap(read)` |
+| --- | --- | --- |
+| The IDs are offered in order | Receives A’s Promise and disconnects before reading B | Observes A and B, still waiting for a name |
+| B answers Basel | Still waiting for A’s Promise | Shows **Basel** and disconnects |
+| A answers Bern | Shows **Bern** | Keeps Basel |
+
+Try it in a JavaScript module with Node.js 22 or later. We choose the reply order ourselves so no real clock or network is involved.
+
+```js
+import { firstValueFrom, map, mergeMap, of } from 'rxjs'
+
+const a = Promise.withResolvers()
+const b = Promise.withResolvers()
+const read = id => id === 'A' ? a.promise : b.promise
+const ids$ = of('A', 'B')
+
+const firstTicket = firstValueFrom(ids$.pipe(map(read)))
+const firstDestination = firstValueFrom(ids$.pipe(mergeMap(read)))
+
+b.resolve('Basel')
+console.log(await firstDestination) // Basel
+a.resolve('Bern')
+console.log(await firstTicket)      // Bern
+```
+
+How can the first display disconnect so early and still receive Bern? The Promise returned by `firstValueFrom` adopts A’s Promise. Its outcome is still pending when the RxJS subscription closes. Neither display can stop the existing ticket reads by unsubscribing.
+
+**Try just one ticket.** If `p` eventually fulfills with Bern, both `await firstValueFrom(of(p))` and `await firstValueFrom(from(p))` give you Bern. Watch the values **before** the conversion. `of(p)` supplies a Promise immediately. `from(p)` supplies a name later. If the read fails, only `from(p)` reports an Observable error. Both awaited expressions reject. The [three checks](../test/station-sources.test.mjs) record what crossed each connection.
+
+> Decide what counts as one value before you ask for the first one.
+
+The [choice of Branch policy](04-first-principles.md#level-2--reactive-experiments) matters when another ID arrives during a lookup. With independent inputs, ask a different question. Do we want [each update of the latest pair with `combineLatest`](frp-principles.md#experiment-1--who-updates-the-total) or [one final pair with `forkJoin`](01-history-and-evolution.md#four-ways-to-coordinate-three-replies)? Neither choice guarantees parallel execution.
+
+**Sources** · [Promise resolution and chaining](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise#chained_promises) · [RxJS 7.8.2 map](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/map.ts#L51-L61) · [How a Branch accepts a Promise](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/innerFrom.ts#L84-L98) · [Where firstValueFrom disconnects](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/firstValueFrom.ts#L56-L75) · [forkJoin](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/forkJoin.ts#L55-L88)
+
+*Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
+
 ## What did Throttle mean?
 
 The timed [Rx.NET Throttle](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh229400%28v%3Dvs.103%29) restarts its wait whenever another value arrives. The early Microsoft JavaScript lab carried both the rule and the name into its typing example. Someone translating the example might naturally reach for `throttleTime`. Before opening the API reference, let us settle the question with an experiment.

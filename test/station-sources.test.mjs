@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getEventListeners } from 'node:events'
-import { firstValueFrom, from, of } from 'rxjs'
+import { finalize, firstValueFrom, from, map, mergeMap, of, tap } from 'rxjs'
 import { firstStation, stationSources } from '../dist/station-sources.js'
 
 function setup() {
@@ -107,4 +107,60 @@ test('3 · An existing Promise represents the same work for both subscribers', a
 test('3 · The same rule works over other sources and can itself be an input', async () => {
   const noChoice$ = firstStation(of('   '))
   assert.equal(await firstValueFrom(firstStation(noChoice$, of(' Thun '))), 'Thun')
+})
+
+test('3 · Awaiting the same station can hide two different first values', async () => {
+  const { promise, resolve } = Promise.withResolvers()
+  const lifted = []
+  const adapted = []
+  const record = log => source$ => firstValueFrom(source$.pipe(
+    tap(value => log.push(value)),
+    finalize(() => log.push('closed'))
+  ))
+
+  const ticket = record(lifted)(of(promise))
+  const station = record(adapted)(from(promise))
+  assert.equal(lifted[0], promise)
+  assert.deepEqual(lifted, [promise, 'closed'])
+  assert.deepEqual(adapted, [])
+
+  resolve('Bern')
+  assert.deepEqual(await Promise.all([ticket, station]), ['Bern', 'Bern'])
+  assert.deepEqual(adapted, ['Bern', 'closed'])
+})
+
+test('3 · The first ticket and the first destination can be different', async () => {
+  const a = Promise.withResolvers()
+  const b = Promise.withResolvers()
+  const ids$ = of('A', 'B')
+  const read = id => id === 'A' ? a.promise : b.promise
+  const mapped = []
+  const merged = []
+  const firstTicket = firstValueFrom(ids$.pipe(
+    tap(id => mapped.push(id)), map(read)
+  ))
+  const firstDestination = firstValueFrom(ids$.pipe(
+    tap(id => merged.push(id)), mergeMap(read)
+  ))
+  assert.deepEqual(mapped, ['A'])
+  assert.deepEqual(merged, ['A', 'B'])
+
+  b.resolve('Basel')
+  assert.equal(await firstDestination, 'Basel')
+  a.resolve('Bern')
+  assert.equal(await firstTicket, 'Bern')
+})
+
+test('3 · Only the adapted ticket sends a rejection through the Observable error channel', async () => {
+  const { promise, reject } = Promise.withResolvers()
+  const errors = []
+  const observe = (label, source$) => firstValueFrom(source$.pipe(
+    tap({ error: reason => errors.push([label, reason]) })
+  ))
+  const reason = new Error('Unreadable ticket')
+  const lifted = assert.rejects(observe('of', of(promise)), err => err === reason)
+  const adapted = assert.rejects(observe('from', from(promise)), err => err === reason)
+  reject(reason)
+  await Promise.all([lifted, adapted])
+  assert.deepEqual(errors, [['from', reason]])
 })
