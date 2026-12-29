@@ -105,9 +105,11 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 ### Functional Reactive Programming · A companion to Chapter 8
 
-[Can the group ride together?](chapters/frp-principles.md) Follow two accounts from the Scala worksheets into RxJS. Then predict why a bike station changes its answer even though no bike moved. Follow Erik Meijer’s [five lessons on effects and Futures](chapters/frp-principles.md#experiment-3--where-do-failure-and-latency-go) through a failed lookup and a change of station. Run `npm run demo:frp`. [TypeScript](src/frp.ts) · [19 tests](test/frp.test.mjs)
+[Can the group ride together?](chapters/frp-principles.md) Follow two accounts from the Scala worksheets into RxJS. Then predict why a bike station changes its answer even though no bike moved. Follow Erik Meijer’s [five lessons on effects and Futures](chapters/frp-principles.md#experiment-3--where-do-failure-and-latency-go) through a failed lookup and a change of station. Run `npm run demo:frp`. [TypeScript](src/frp.ts) · [30 tests](test/frp.test.mjs)
 
 [Future, Promise and Observable — Latency, Failure and Multiplicity](chapters/frp-principles.md#latency-failure-and-multiplicity) · Bern reports two bikes, then the refresh fails. Can one reader get a count while another gets an error? Compare the first count, the final count and the full sequence in the last two runs of the demo.
+
+[The symmetry of success and failure](chapters/frp-principles.md#the-symmetry-of-success-and-failure) · Four routes to the same two bikes. What distinguishes Scala’s `map` and `flatMap` from `recover` and `recoverWith`? Then [make both lookups fail](chapters/frp-principles.md#which-error-should-the-reader-see) to see why `fallbackTo` preserves the primary error. [Try the course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/future-promise-observable.md#the-symmetry-of-success-and-failure).
 
 ### Choosing by theme · A companion to Chapter 9
 

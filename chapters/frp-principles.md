@@ -175,16 +175,99 @@ Run `npm run demo:frp` and compare the last two runs. The [demo](../src/frp-demo
 
 **Inspect the conversions** · [Where firstValueFrom disconnects](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/firstValueFrom.ts#L56-L75) · [Why lastValueFrom waits](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/lastValueFrom.ts#L54-L76)
 
+### The symmetry of success and failure
+
+Bern’s board shows **two bikes at 10 ms**. Did the lookup succeed? Suppose the station reported three bikes and we subtracted one reservation. Now suppose it timed out and we used yesterday’s cached count of two. Neither the number nor the time tells us which happened.
+
+Hans noticed that two questions organise four operations on a Scala `Future[A]`.
+
+1. **Which outcome calls our function?** A success or a matching failure?
+2. **What does the function return?** A value or another computation?
+
+| What our function returns | Success | Matching failure |
+| --- | --- | --- |
+| A value | `map` takes `A => B` | `recover` takes `PartialFunction[Throwable, B]` |
+| Another computation | `flatMap` takes `A => Future[B]` | `recoverWith` takes `PartialFunction[Throwable, Future[B]]` |
+
+Read across to see the symmetry. Read down to see why we need the second operation in each column. All four methods return a Future. The table describes **our function’s return type**. Recovery can pass an existing success straight through, so its result type must also accommodate `A` (Scala writes `B >: A`).
+
+A partial function lets us choose which exceptions we can handle. If we match only a timeout, an invalid count still fails with its original exception. A successful `recover` turns a matched failure into a value. A `recoverWith` takes the outcome of the selected Future, which can itself fail. The success operations pass a failed Future through unchanged.
+
+#### Four ways to get two
+
+Give each run one reader and a separate on-demand lookup at 0 ms. At 10 ms the primary either reports three bikes or times out. Any further lookup takes 20 ms. The clock belongs to our RxJS experiment.
+
+| Scala operation | What happened at 10 ms? | RxJS 7.8.2 choice | Reader receives |
+| --- | --- | --- | --- |
+| `map` | Subtract one known reservation from three | `map(availableNow)` | 2 at 10 ms |
+| `flatMap` | Ask how many of the three are reserved. One is reserved. | `mergeMap(checkReservations)` | 2 at 30 ms |
+| `recover` | On timeout, use the cached count | `catchError(onTimeout(() => of(2)))` | 2 at 10 ms |
+| `recoverWith` | On timeout, ask the backup station | `catchError(onTimeout(readBackup))` | 2 at 30 ms |
+
+Here the clock reveals whether we waited for another lookup. To learn whether the primary succeeded, inspect the connections. Which source answered the second question, the reservations desk or the backup station?
+
+**Why does RxJS use one operator for both recovery rows?** `catchError` connects to a replacement sequence. `of(2)` describes one value followed by completion. The backup describes a separate lookup. Our [selector](../src/frp.ts) expresses the same restriction as Scala’s `case _: TimeoutException`.
+
+```ts
+const onTimeout = (replace: () => Observable<number>) => (error: unknown) => {
+  if (error instanceof TimeoutError) return replace()
+  throw error
+}
+```
+
+**Where does the analogy stop?** A Future settles once. An Observable can send a count at 5 ms and time out at 10 ms. The reader keeps that first count and can receive another from the replacement. A normal empty completion never triggers `catchError`. On the success side, `map` acts on every value. We used `mergeMap` for a single report. With repeated reports, [the choice of overlap policy](04-first-principles.md#level-2--reactive-experiments) becomes visible.
+
+Run `npm run demo:frp` and find **Bern · four ways to see two bikes**. The [tests](../test/frp.test.mjs) also change the timeout to a `TypeError`, let the backup time out and disconnect during recovery.
+
+[Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/future-promise-observable.md#the-symmetry-of-success-and-failure) · [Essential Statements 247–249](https://github.com/hansschenker/rxjs-cse-glossary/blob/main/ESSENTIAL-STATEMENTS.md#the-symmetry-of-success-and-failure) · [Scala Future signatures](https://www.scala-lang.org/api/2.13.16/scala/concurrent/Future.html) · [RxJS map](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/map.ts#L47-L61) · [mergeMap](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeMap.ts#L81-L94) · [catchError](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/catchError.ts#L105-L139)
+
+### Which error should the reader see?
+
+At 10 ms Bern reports **Station offline**. At 30 ms the backup reports **Backup unavailable**. Both recovery plans tried the same two lookups. Which explanation should reach the traveller?
+
+| Primary | Backup | `recoverWith` choosing the backup | `fallbackTo` |
+| --- | --- | --- | --- |
+| Succeeds | Either outcome | Primary value | Primary value |
+| Fails | Succeeds | Backup value | Backup value |
+| Fails | Fails | Backup error | **Primary error** |
+
+The last row explains the extra recovery step in Hans’s derivation. Read this as a teaching definition inside a Future with an execution context in scope.
+
+```scala
+def fallbackTo(that: => Future[T]): Future[T] =
+  this.recoverWith {
+    case _ => that.recoverWith {
+      case _ => this
+    }
+  }
+```
+
+The outer handler selects the backup. The inner handler selects the **original Future** if the backup fails. That Future has already failed, so returning `this` gives us the same exception without repeating the primary operation. The definition assumes evaluating `that` produces a Future.
+
+**When does the backup start?** In the sketch, `=> Future[T]` is [by name](https://docs.scala-lang.org/tour/by-name-parameters.html). Passing `readBackup()` delays the call until the outer handler needs it. Passing an already started Future cannot delay its work. [Scala 2.13.16](https://www.scala-lang.org/api/2.13.16/scala/concurrent/Future.html) declares `fallbackTo[U >: T](that: Future[U])` by value. A backup may already have answered at 5 ms. The primary still gets priority, even if it takes longer.
+
+#### Carry the original error through RxJS
+
+For lookups that deliver one value and complete or fail before delivering any value, the following [local helper](../src/frp.ts) implements the on-demand version. Each subscription owns its lookups.
+
+```ts
+export const fallbackTo = <T>(primary$: Observable<T>, readBackup: () => Observable<T>) =>
+  primary$.pipe(
+    catchError(first => defer(readBackup).pipe(
+      catchError(() => throwError(() => first))
+    ))
+  )
+```
+
+**Why save the error?** Returning the `caught` Observable from a recovery handler reconnects to its source. With an on-demand lookup that can repeat the request. Here the closure remembers the primary error while the backup runs. If the backup fails, `throwError` delivers the saved error object. The [double-failure test](../test/frp.test.mjs) checks its identity, the 30 ms delivery time and exactly one connection to each source.
+
+The helper has a wider input type than the one-answer scenario. Earlier values remain delivered, and a backup that completes empty supplies neither an error nor a value. In the [course exercise](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/future-promise-observable.md#which-error-should-the-reader-see), change which lookup fails and check both the answer and the connections.
+
+**Sources** · [Scala Futures and Promises](https://docs.scala-lang.org/overviews/core/futures.html) · [RxJS 7.8.2 defer](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/defer.ts) · [throwError](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/throwError.ts)
+
 ### What if the first lookup fails?
 
-Return to one result per lookup. In this version the primary sends no cached count. We want a backup for the selected station if the primary fails.
-
-| What the supplied function returns | On success in Scala | On failure in Scala | One-result RxJS example |
-| --- | --- | --- | --- |
-| A value | `map` | `recover` | `map(format)` or `catchError(() => of(fallback))` |
-| A computation | `flatMap` | `recoverWith` | `mergeMap(nextStep)` or `catchError(() => backup(station))` |
-
-An RxJS `catchError` replaces the failed sequence. Earlier deliveries remain visible to the reader.
+Now change stations during recovery. Use a single answer per lookup and let **any** primary error select a backup. If the backup fails, pass its error to the reader.
 
 **Predict the winner.** Select Bern at 0 ms. Its primary lookup fails at 10 ms. The backup takes 20 ms. If we stay with Bern, the result arrives at 30 ms. Now select Basel at 15 ms. Its primary takes 5 ms. Which results should appear?
 

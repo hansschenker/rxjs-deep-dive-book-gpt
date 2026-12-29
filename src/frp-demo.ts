@@ -1,6 +1,8 @@
-import { BehaviorSubject, Subject, firstValueFrom, lastValueFrom, type Subscription } from 'rxjs'
+import {
+  BehaviorSubject, Subject, catchError, firstValueFrom, lastValueFrom, timeout, type Subscription
+} from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
-import { createBoard, latestCount, totalBalance, type BikeAction } from './frp.js'
+import { countAlternatives, createBoard, fallbackTo, latestCount, totalBalance, type BikeAction } from './frp.js'
 
 // Revisit the two accounts in the Scala worksheet with the same balance changes.
 console.log('Two accounts')
@@ -50,6 +52,36 @@ clock.run(() => {
     log('The phone closes.')
     phone.unsubscribe()
   }, 50)
+})
+
+console.log('\nBern · four ways to see two bikes')
+const compare = new TestScheduler(() => {})
+compare.run(({ cold }) => {
+  const report$ = cold<number>('10ms (n|)', { n: 3 })
+  const timeout$ = cold<number>('40ms (n|)', { n: 3 }).pipe(timeout({ first: 10 }))
+  const reservations = () => cold<number>('20ms (r|)', { r: 1 })
+  const backup = () => cold<number>('20ms (b|)', { b: 2 })
+  const success = countAlternatives(report$, reservations, 2, backup)
+  const failure = countAlternatives(timeout$, reservations, 2, backup)
+
+  // Each selected alternative starts its own lookup at time zero.
+  for (const [label, result$] of Object.entries({
+    map: success.map, flatMap: success.flatMap,
+    recover: failure.recover, recoverWith: failure.recoverWith
+  })) {
+    result$.subscribe(n => console.log(compare.now() + ' ms  ' + label + ' gave ' + n))
+  }
+})
+
+console.log('\nBern · which failure reaches the reader?')
+const failures = new TestScheduler(() => {})
+failures.run(({ cold }) => {
+  const primary$ = cold<number>('10ms #', {}, new Error('Station offline'))
+  const backup = () => cold<number>('20ms #', {}, new Error('Backup unavailable'))
+  const showError = (label: string) => (error: Error) =>
+    console.log(failures.now() + ' ms  ' + label + ' reported ' + error.message)
+  primary$.pipe(catchError(backup)).subscribe({ error: showError('recoverWith') })
+  fallbackTo(primary$, backup).subscribe({ error: showError('fallbackTo') })
 })
 
 const tryBackup = (changeStation: boolean) => {

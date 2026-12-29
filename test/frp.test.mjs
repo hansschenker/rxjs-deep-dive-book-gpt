@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  EMPTY, NEVER, EmptyError, concatMap, distinctUntilChanged, exhaustMap,
-  firstValueFrom, lastValueFrom, map, mergeMap, startWith, switchMap, withLatestFrom
+  AsyncSubject, EMPTY, NEVER, EmptyError, TimeoutError, catchError, concatMap, distinctUntilChanged, exhaustMap,
+  firstValueFrom, lastValueFrom, map, mergeMap, startWith, switchMap, timeout, withLatestFrom
 } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
-import { bikeCount, canRide, createBoard, latestCount, totalBalance, updateBikes } from '../dist/frp.js'
+import {
+  bikeCount, canRide, countAlternatives, createBoard, fallbackTo, latestCount, totalBalance, updateBikes
+} from '../dist/frp.js'
 
 const run = scenario =>
   new TestScheduler((actual, expected) => assert.deepEqual(actual, expected)).run(scenario)
@@ -78,6 +80,138 @@ test('8 · Quiet output still remembers the third bike', () => run(({
   const group$ = hot('-t------|', { t: 2 })
   expectObservable(createBoard(input$, group$)).toBe('ny-----n-|', answer)
 }))
+
+const unexpectedRead = () => assert.fail('This lookup must not start')
+// Give timeouts a stable label for the virtual clock while checking their origin.
+const labelTimeout = catchError(error => {
+  if (error instanceof TimeoutError) throw error.info.meta
+  throw error
+})
+
+test('8 · On success, calculate now or read reservations. Both recovery rules pass through 3', () =>
+  run(({ cold, expectObservable, expectSubscriptions }) => {
+    const report$ = cold('10ms (n|)', { n: 3 })
+    const reservations$ = cold('20ms (r|)', { r: 1 })
+    const cases = countAlternatives(report$, () => reservations$, 2, unexpectedRead)
+    expectObservable(cases.map).toBe('10ms (a|)', { a: 2 })
+    expectObservable(cases.flatMap).toBe('30ms (a|)', { a: 2 })
+    expectObservable(cases.recover).toBe('10ms (n|)', { n: 3 })
+    expectObservable(cases.recoverWith).toBe('10ms (n|)', { n: 3 })
+    expectSubscriptions(reservations$.subscriptions).toBe('10ms ^ 19ms !')
+  })
+)
+
+test('8 · On timeout, use the cache now or wait for the backup. Both projections pass the error', () =>
+  run(({ cold, expectObservable, expectSubscriptions }) => {
+    const late$ = cold('40ms (n|)', { n: 3 })
+    const report$ = late$.pipe(timeout({ first: 10, meta: 'primary' }))
+    const backup$ = cold('20ms (b|)', { b: 2 })
+    const cases = countAlternatives(report$, unexpectedRead, 2, () => backup$)
+    expectObservable(cases.map.pipe(labelTimeout)).toBe('10ms #', {}, 'primary')
+    expectObservable(cases.flatMap.pipe(labelTimeout)).toBe('10ms #', {}, 'primary')
+    expectObservable(cases.recover).toBe('10ms (c|)', { c: 2 })
+    expectObservable(cases.recoverWith).toBe('30ms (b|)', { b: 2 })
+    expectSubscriptions(late$.subscriptions).toBe(Array(4).fill('^ 9ms !'))
+    expectSubscriptions(backup$.subscriptions).toBe('10ms ^ 19ms !')
+  })
+)
+
+test('8 · A nonmatching error keeps its identity and starts no recovery', () => {
+  const invalid = new TypeError('Invalid count')
+  const errors = []
+  run(({ cold }) => {
+    const cases = countAlternatives(cold('10ms #', {}, invalid), unexpectedRead, 2, unexpectedRead)
+    for (const result$ of [cases.recover, cases.recoverWith]) {
+      result$.subscribe({ error: err => errors.push(err) })
+    }
+  })
+  assert.equal(errors.length, 2)
+  for (const err of errors) assert.equal(err, invalid)
+})
+
+test('8 · Even a second timeout escapes the original recovery handler', () =>
+  run(({ cold, expectObservable, expectSubscriptions }) => {
+    const report$ = NEVER.pipe(timeout({ first: 10, meta: 'primary' }))
+    const backup$ = cold('40ms (b|)', { b: 2 })
+    const readBackup = () => backup$.pipe(timeout({ first: 20, meta: 'backup' }))
+    const cases = countAlternatives(report$, unexpectedRead, 2, readBackup)
+    expectObservable(cases.recoverWith.pipe(labelTimeout)).toBe('30ms #', {}, 'backup')
+    expectSubscriptions(backup$.subscriptions).toBe('10ms ^ 19ms !')
+  })
+)
+
+test('8 · A replacement follows earlier counts without retracting them', () =>
+  run(({ cold, expectObservable }) => {
+    const report$ = cold('5ms n', { n: 3 }).pipe(timeout({ first: 10, each: 5 }))
+    const cases = countAlternatives(report$, unexpectedRead, 2, () => cold('20ms (b|)', { b: 1 }))
+    expectObservable(cases.recover).toBe('5ms n 4ms (c|)', { n: 3, c: 2 })
+    expectObservable(cases.recoverWith).toBe('5ms n 24ms (b|)', { n: 3, b: 1 })
+  })
+)
+
+test('8 · Leaving while the backup is running closes it without a reply', () =>
+  run(({ cold, expectObservable, expectSubscriptions }) => {
+    const report$ = NEVER.pipe(timeout({ first: 10 }))
+    const backup$ = cold('20ms (b|)', { b: 2 })
+    const cases = countAlternatives(report$, unexpectedRead, 2, () => backup$)
+    expectObservable(cases.recoverWith, '15ms !').toBe('')
+    expectSubscriptions(backup$.subscriptions).toBe('10ms ^ 4ms !')
+  })
+)
+
+test('8 · A successful primary leaves the fallback factory untouched', () =>
+  run(({ cold, expectObservable }) => {
+    expectObservable(fallbackTo(cold('10ms (n|)'), unexpectedRead)).toBe('10ms (n|)')
+  })
+)
+
+test('8 · The fallback starts on the primary error and can supply the answer', () =>
+  run(({ cold, expectObservable, expectSubscriptions }) => {
+    const backup$ = cold('20ms (n|)', { n: 2 })
+    const result$ = fallbackTo(cold('10ms #'), () => backup$)
+    expectObservable(result$).toBe('30ms (n|)', { n: 2 })
+    expectSubscriptions(backup$.subscriptions).toBe('10ms ^ 19ms !')
+  })
+)
+
+test('8 · After two failures, report the exact primary error once without retrying', () => {
+  const first = new Error('Station offline')
+  const second = new Error('Backup unavailable')
+  const clock = new TestScheduler(assert.deepEqual)
+  const errors = []
+  clock.run(({ cold, expectSubscriptions }) => {
+    const primary$ = cold('10ms #', {}, first)
+    const backup$ = cold('20ms #', {}, second)
+    fallbackTo(primary$, () => backup$).subscribe({
+      error: cause => errors.push({ cause, time: clock.now() })
+    })
+    expectSubscriptions(primary$.subscriptions).toBe('^ 9ms !')
+    expectSubscriptions(backup$.subscriptions).toBe('10ms ^ 19ms !')
+  })
+  assert.equal(errors.length, 1)
+  assert.equal(errors[0].time, 30)
+  assert.equal(errors[0].cause, first)
+})
+
+test('8 · A backup that has already answered cannot win while the primary is pending', () => {
+  const clock = new TestScheduler(assert.deepEqual)
+  clock.run(({ cold, expectObservable }) => {
+    const backup = new AsyncSubject()
+    clock.schedule(() => {
+      backup.next(2)
+      backup.complete()
+    }, 5)
+    const primary$ = cold('10ms (n|)', { n: 3 })
+    expectObservable(fallbackTo(primary$, () => backup)).toBe('10ms (n|)', { n: 3 })
+    expectObservable(fallbackTo(cold('10ms #'), () => backup)).toBe('10ms (b|)', { b: 2 })
+  })
+})
+
+test('8 · Empty completion does not select the backup', () =>
+  run(({ cold, expectObservable }) => {
+    expectObservable(fallbackTo(cold('10ms |'), unexpectedRead)).toBe('10ms |')
+  })
+)
 
 test('8 · The backup begins only when the primary fails', () => run(({
   cold, hot, expectObservable, expectSubscriptions
