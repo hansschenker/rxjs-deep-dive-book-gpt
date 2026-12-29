@@ -6,7 +6,7 @@ import {
 } from 'rxjs'
 import { TestScheduler } from 'rxjs/testing'
 import {
-  peakAtClose, peakSoFar, sharePairs, shareReadings
+  peakAtClose, peakSoFar, sharePairs, shareReadings, stationDisplays
 } from '../dist/operator-transformations.js'
 
 const clock = () => new TestScheduler(assert.deepEqual)
@@ -158,5 +158,43 @@ test('9 · A gap with no displays resets the history, even on a live source', ()
     expectObservable(display$, '^ 21ms !').toBe('20ms x', pairs)
     expectObservable(display$, '25ms ^').toBe('40ms z 9ms |', pairs)
     expectSubscriptions(readings$.subscriptions).toBe(['^ 21ms !', '25ms ^ 24ms !'])
+  })
+})
+
+test('9 · Choose the message independently of the sampling trigger', () => {
+  clock().run(({ cold, hot, expectObservable, expectSubscriptions }) => {
+    const station$ = cold('10ms a 19ms b 19ms |', counts)
+    const requests$ = hot('15ms r 29ms r')
+    const displays = stationDisplays(station$, requests$)
+    const text = { u: 'Updated', a: '8', b: '11' }
+
+    expectObservable(displays.periodicNotice$).toBe('20ms u 19ms u 9ms |', text)
+    expectObservable(displays.periodicCount$).toBe('20ms a 19ms b 9ms |', text)
+    expectObservable(displays.requestedNotice$).toBe('15ms u 29ms u 4ms |', text)
+    expectObservable(displays.requestedCount$).toBe('15ms a 29ms b 4ms |', text)
+    expectSubscriptions(station$.subscriptions).toBe('^ 49ms !')
+    expectSubscriptions(requests$.subscriptions).toBe('^ 49ms !')
+  })
+})
+
+test('9 · A fixed period can give irregular output and a dynamic count can repeat', () => {
+  clock().run(({ cold, expectObservable }) => {
+    const station$ = cold('10ms a 39ms a 19ms |', counts)
+    const displays = stationDisplays(station$, EMPTY)
+    // The tick at 40 ms has no fresh reading. The second 8 is a fresh reading.
+    expectObservable(displays.periodicCount$).toBe('20ms a 39ms a 9ms |', { a: '8' })
+    expectObservable(displays.periodicNotice$).toBe('20ms u 39ms u 9ms |', { u: 'Updated' })
+  })
+})
+
+test('9 · A request consumes the newest reading. Leaving cancels pending delivery', () => {
+  clock().run(({ cold, hot, expectObservable, expectSubscriptions }) => {
+    const station$ = cold(day, counts)
+    const requests$ = hot('25ms r 2ms r 16ms r')
+    const displays = stationDisplays(station$, requests$)
+    // The request at 25 ms sees 11, the one at 28 ms has no new reading.
+    expectObservable(displays.requestedCount$, '35ms !').toBe('25ms b', { b: '11' })
+    expectSubscriptions(station$.subscriptions).toBe('^ 34ms !')
+    expectSubscriptions(requests$.subscriptions).toBe('^ 34ms !')
   })
 })

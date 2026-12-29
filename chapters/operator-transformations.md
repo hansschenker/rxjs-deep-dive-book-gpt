@@ -86,6 +86,38 @@ For the dynamic case, the dispatcher presses Start at 5 ms. Pressing Stop at 35 
 
 [Microsoft’s 2011 Rx.NET reference](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh212117%28v%3Dvs.103%29) documents `Window` overloads for elapsed time, element count and [opening and closing signals](https://learn.microsoft.com/en-us/previous-versions/dotnet/reactive-extensions/hh211621%28v%3Dvs.103%29). [Bart De Smet explained in February 2011](https://stackoverflow.com/questions/4841635/how-to-use-the-new-bufferwithtimeorcount-in-rx-that-returns-iobservableiobserva) that Rx v1.0.2856.0 implemented the corresponding buffers by collecting each window with `ToList` inside `SelectMany`. That implementation makes the relationship easy to see. RxJS 7.8.2 implements [`bufferCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/bufferCount.ts) and [`windowCount`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/windowCount.ts) separately.
 
+### Fixed or dynamic values and timing
+
+The dispatcher is choosing a message for a bike station display. Should it say **Updated** or show **how many bikes** are available? Should it check for fresh readings every 20 ms or whenever the dispatcher presses a button?
+
+Those are two separate decisions. We can choose **what to show** and **when to check** independently.
+
+For this experiment, connect all four displays at 0 ms. The station reports 8 at 10 ms and 11 at 30 ms. The dispatcher presses the button at 15 ms and 45 ms. The recording ends at 50 ms.
+
+| What to show | Fixed period · Check every 20 ms | Dynamic trigger · Check on request |
+| --- | --- | --- |
+| Fixed value · The same message | Updated at 20 ms and 40 ms | Updated at 15 ms and 45 ms |
+| Dynamic value · The latest count | 8 at 20 ms, 11 at 40 ms | 8 at 15 ms, 11 at 45 ms |
+
+Read across a row to change the trigger. Read down a column to change the message. The [four displays](../src/operator-transformations.ts) share one station connection. Each pair using the same trigger also shares its sampling work.
+
+**What exactly is fixed?** The period between checks. A check delivers the latest reading only if a new one has arrived since the previous check. Now let the station report 8 at 10 ms and 8 again at 50 ms. The periodic display shows 8 at 20 ms, stays silent at 40 ms and shows 8 at 60 ms. A fixed period can produce irregular output. A dynamic calculation can give the same answer twice.
+
+**What exactly is dynamic?** The count depends on the reading. The time of a button press depends on the dispatcher. The rule “check when pressed” stays the same throughout the run. In a different run, several readings could arrive between presses. Changing the trigger could then change which count we see.
+
+> Ask which decision is fixed in advance and which input can change it during execution.
+
+We can ask the same question across several RxJS families.
+
+| Decision | Fixed choice | Choice made from input or a signal |
+| --- | --- | --- |
+| Display text | `map(() => 'Updated')` | `map(n => String(n))` |
+| Sampling | `sampleTime(20)` | `sample(requests$)` |
+| Wait before delivery | `delay(20)` | `delayWhen(n => timer(n < 10 ? 5 : 20))` |
+| Group boundary | `bufferTime(35)` or `windowTime(35)` | `buffer(stop$)` or `window(stop$)` |
+
+A selector can also return a constant. In RxJS 7.8.2, [`delay`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/delay.ts#L62-L65) supplies the same timer description to `delayWhen` for each input. [`sampleTime`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/sampleTime.ts#L49-L51) supplies a periodic `interval` to [`sample`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/sample.ts). The operator name alone cannot tell us whether the timing varies. For example, `sample(interval(20))` uses a fixed period too.
+
 ### What happens to work already in progress?
 
 Suppose each station choice asks for a fresh count. A second choice arrives while the first lookup is active. The projection describes a lookup. The flattening policy decides when to call the projection and which Branches can still answer.
@@ -144,7 +176,7 @@ const sharePairs = (readings$: Observable<number>) =>
 
 Build the chosen workflow once. Connect both displays to its result. Calling `sharePairs(readings$)` separately for each display would create two independent sharing arrangements.
 
-From the repository root, run the [14 checks](../test/operator-transformations.test.mjs) for the [typed workflows](../src/operator-transformations.ts) and the five Window experiments.
+From the repository root, run the [17 checks](../test/operator-transformations.test.mjs) for the [typed workflows](../src/operator-transformations.ts), including the five Window experiments and three checks on fixed and dynamic choices.
 
 ```bash
 npm ci
