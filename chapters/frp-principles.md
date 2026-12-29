@@ -149,6 +149,34 @@ The chosen policy is **only the latest station**. The backup belongs to Bern’s
 
 **Read further** · [Scala Futures and Promises](https://docs.scala-lang.org/overviews/core/futures.html) · [RxJS catchError](https://rxjs.dev/api/operators/catchError) · [Chapter 4 on cancellation](04-first-principles.md#what-did-we-actually-cancel)
 
+### What does sequential mean?
+
+Hans proposed a definition while studying effects and latency.
+
+> Sequential composition of actions that take time and can fail.
+
+Try it on the bike board. A station can send a cached count while it checks for an update. **If the board already shows a count, is the station finished?**
+
+Choose Bern at 0 ms. Bern reports two bikes at 10 ms. Choose Basel at 15 ms. Basel will report three bikes five milliseconds after its lookup starts. Use one reader, on-demand lookups and no sharing. This time we queue station choices with `concatMap`.
+
+At 10 ms, `map` can already format Bern’s count for the board. At 15 ms, `concatMap` still has to decide what to do with Basel. Keep the first 15 ms identical and change only what happens to Bern.
+
+| What happens at 30 ms? | When does Basel start? | What does the reader receive after Bern’s count? |
+| --- | --- | --- |
+| Bern completes | 30 ms | Basel’s three bikes at 35 ms |
+| Bern fails without recovery | Never | An error at 30 ms |
+| Bern stays open indefinitely | Never while Bern stays open | Nothing further if Bern stays silent |
+
+Now let the reader leave at 25 ms. The connection to Bern closes and Basel never starts. The reader receives no completion.
+
+**Try changing one word.** With `mergeMap` in the first row, Basel starts at 15 ms and replies at 20 ms. Each displayed count still depends on its own lookup. The two lookups can now overlap.
+
+> A value can start the next step in a calculation. Normal completion lets `concatMap` start the next waiting Branch.
+
+This gives us a broader description of RxJS. We compose computations that can produce zero or more values over time and can fail. We choose which work must wait.
+
+**Check the rule** · [RxJS 7.8.2 sets concurrency to one](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatMap.ts#L78-L83) · [Where a value is forwarded and the queue advances](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L71-L121) · [Compare all four policies](04-first-principles.md#level-2--reactive-experiments)
+
 ### Continue with the worksheets
 
 | Worksheet | What to look for |
