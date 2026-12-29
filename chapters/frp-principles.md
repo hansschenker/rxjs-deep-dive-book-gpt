@@ -265,6 +265,46 @@ The helper has a wider input type than the one-answer scenario. Earlier values r
 
 **Sources** · [Scala Futures and Promises](https://docs.scala-lang.org/overviews/core/futures.html) · [RxJS 7.8.2 defer](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/defer.ts) · [throwError](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/throwError.ts)
 
+### What exactly do we retry?
+
+A station lookup fails. If we ask the same completed Future for its result three times, how many requests did we send? **One.** To try again, we need a way to start the work again.
+
+The [recursive worksheet](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/master/worksheets/src/main/scala/ws3.7FutureCompose1.sc) counts the first attempt towards the budget. The [next worksheet](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/master/worksheets/src/main/scala/ws3.8FutureCompose2.sc) replaces explicit recursion with folds. Think of a fold here as building a chain of opportunities to recover. After a success the remaining handlers have nothing to do.
+
+Two choices matter independently. **When may the next attempt start? Which error survives if they all fail?** Try three lookups that fail with distinct errors E1, E2 and E3.
+
+| Approach | When another lookup starts | Error delivered |
+| --- | --- | --- |
+| Recursive or right fold with the worksheet’s by-name fallback | After the preceding failure | E1 |
+| Left fold with `recoverWith` alone | After the preceding failure | E3 |
+| Left fold below | After the preceding failure | E1 |
+| RxJS `defer(readStation).pipe(retry(2))` | After the preceding error | E3 |
+
+Here is an adaptation for Scala 2.13.16. Put the method in an object with these imports in scope.
+
+```scala
+import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
+
+def retry[T](noTimes: Int)(block: => Future[T])
+            (implicit ec: ExecutionContext): Future[T] = {
+  if (noTimes <= 0) Future.failed(new Exception("Sorry"))
+  else {
+    val first = Future.fromTry(Try(block)).flatten
+    val result = (1 until noTimes).foldLeft(first) { (previous, _) =>
+      previous.recoverWith { case _ => block }
+    }
+    result.recoverWith { case _ => first }
+  }
+}
+```
+
+`Try(block)` also handles a nonfatal exception thrown before the first Future is returned. The fold starts with the first attempt, so `1 until noTimes` adds only the remaining opportunities. The last line returns the first failed Future if every attempt failed. It starts no extra work. A nonpositive budget starts nothing.
+
+Call `retry(3) { readStation() }` with a method that starts a new lookup. A [by-name parameter](https://docs.scala-lang.org/tour/by-name-parameters.html) reevaluates the expression each time. If the expression names an existing Future, each evaluation still gives you that same Future. Also remember that Scala’s built-in `fallbackTo` takes its argument by value. Passing a recursive call directly to it can start all three requests before any recovery decision.
+
+For a single-answer lookup, RxJS [`retry(2)`](https://rxjs.dev/api/index/function/retry) allows two **additional** subscriptions. [`defer`](https://rxjs.dev/api/index/function/defer) calls the factory for each one. Neither solution adds a delay or a timeout. An attempt that stays pending consumes no further attempts.
+
 ### What if the first lookup fails?
 
 Now change stations during recovery. Use a single answer per lookup and let **any** primary error select a backup. If the backup fails, pass its error to the reader.
