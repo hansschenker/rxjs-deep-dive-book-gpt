@@ -1,6 +1,6 @@
 # Composable Behaviors
 
-[Book](../README.md) · [Chapter 4](04-first-principles.md#learning-and-combining-base-behaviors) · [Value-based names](#value-based-operators) · [Time-based names](#time-based-operators) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/composable-behaviors.md#worksheet)
+[Book](../README.md) · [Two directions](#one-table-two-directions) · [Chapter 4](04-first-principles.md#learning-and-combining-base-behaviors) · [Value-based names](#value-based-operators) · [Time-based names](#time-based-operators) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/composable-behaviors.md#worksheet)
 
 *Companion to Chapter 4 · RxJS 7.8.2 · Hans Schenker, author and teaching direction · ChatGPT (OpenAI), AI co-author*
 
@@ -69,6 +69,34 @@ Try the same method on a second family. A ticket desk must deliver three reading
 Our [earlier naming exercise](04-first-principles.md#practical-rxjs-operator-naming-scheme) proposed `takeLastCount(2)`. The word `Last` tells us which edits to retain. `Count` explains the 2. The traveller has paused. Can we deliver the edits yet? Only normal completion establishes which ones were last. Our expanded proposal `takeLastCountOnComplete(2)` makes that condition visible. Disconnect early and the retained values never arrive.
 
 Changing a number can leave the name intact. Changing a policy may need a new word. With `throttleTime`, for example, allowing trailing delivery changes which edits may appear even when the duration stays fixed. See the [configuration examples](#selected-configurations).
+
+### One table, two directions
+
+The [operator tables](#reading-the-two-tables) serve two readers. One has inherited a line of RxJS code. The other has a requirement and needs to write that line. Both use **New name** to connect the RxJS spelling with a prediction.
+
+| Direction | Start with | Work through **New name** | Check the result |
+| --- | --- | --- | --- |
+| Learning | **Original name** in existing code | Separate the parts and predict what each one does. | Reveal **Behavior** and test the prediction. |
+| Construction | The behavior you want | Choose the parts, compose a name and find its row. | Read **Original name** and test that call against the requirement. |
+
+**Learning.** You inherit `station$.pipe(withLatestFrom(language$))`. Find `withLatestFrom` in the [time-based table](#time-based-operators). Cover **Behavior** and read `combineLatestOnSourceWith` in parts. `combineLatest` uses the most recent value from each input. `OnSource` gives the station sequence the right to trigger output. `With` asks for the other input, here the language sequence.
+
+Suppose the traveller has selected Bern and German. They change only the language to French. Will the display receive a new pair? **No.** The operator remembers French for the next station selection. Now uncover the hint, “Combine latest when the source emits”.
+
+**Construction.** The traveller wants the display to update immediately when the language changes, too. Keep `combineLatest` and `With`. Replace `OnSource` with `OnAny`. Looking up `combineLatestOnAnyWith` leads to `combineLatestWith` and the older pipeable spelling `combineLatest`. Choose `station$.pipe(combineLatestWith(language$))`.
+
+**Verify.** Use a separate, unshared run for each call. The times below come from the [virtual-clock experiment](https://github.com/hansschenker/rxjs-composable-behaviors/blob/41277d29f8fbce9fa694a7cdeb35388f67b502a6/test/trigger-control.test.mjs#L57-L65). Each cell shows a newly emitted pair.
+
+| Time | Input | `OnSource` | `OnAny` |
+| --- | --- | --- | --- |
+| 0 ms | Select Bern | — | — |
+| 3 ms | Select German | — | Bern, German |
+| 5 ms | Switch to French | — | Bern, French |
+| 6 ms | Select Basel | Basel, French | Basel, French |
+
+Both runs finish with the same pair. **The language change at 5 ms tells us whether we chose the right operator.** If the reader leaves at 4 ms, neither later input reaches that reader.
+
+The **Behavior** hint gives a quick check. The trace also reveals a prerequisite the hint leaves implicit. Both inputs must have supplied a value. A pipeline builder can use the composed name to find candidates, then check which input is the source, whether both are ready and which event must cause the next output.
 
 ### Learn from the New name column
 
@@ -392,4 +420,10 @@ The [original analysis](https://github.com/hansschenker/rxjs-composable-behavior
 
 > **The vocabulary of operator names should reflect the compositional nature of RxJS itself.**
 
-[Essential Statements 253–255 in the glossary](https://github.com/hansschenker/rxjs-cse-glossary/blob/main/ESSENTIAL-STATEMENTS.md#composable-behaviors)
+### Learning and construction
+
+> **An operator name can become a compositional specification of its behavior.**
+
+> **Learn the basic behaviors once. Derive the operators from their composition.**
+
+[Essential Statements 253–257 in the glossary](https://github.com/hansschenker/rxjs-cse-glossary/blob/main/ESSENTIAL-STATEMENTS.md#composable-behaviors)
