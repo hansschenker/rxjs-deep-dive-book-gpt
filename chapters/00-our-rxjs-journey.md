@@ -135,6 +135,17 @@ For another day, choose a question that interests you.
 - How does a chain of steps start? Follow [one apple along the conveyor](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-29.md#three-phases-of-reactive-computation).
 - Can the same result hide different work? Compare [two printers with identical receipts](https://github.com/hansschenker/rxjs-deep-dive-book-gpt/blob/main/chapters/readiness.md#two-rxjs-workflows-with-identical-receipts).
 
+## Learning to solve the cube
+
+Sometimes it feels as though Erik Meijer handed us a Rubik’s Cube.
+
+**First**, we learned how to turn the faces. That was the easy part.  
+**Then**, we learned to recognize each piece by its colors.  
+**Now**, we’re discovering the principles that help us choose which moves to make and in what order.  
+**Ultimately**, we want to teach others how to solve the cube for themselves.
+
+How will we know we’ve taught it well? Scramble the cube again and ask the learner, “Which move would you make next, and why?”
+
 In Snake, we asked which turn still counts. In the station finder, we’ll ask which reply still counts. The first clue is a single letter.
 
 **[Begin Chapter 1 · How did Berlin get back on the screen?](01-history-and-evolution.md#how-did-berlin-get-back-on-the-screen)**
