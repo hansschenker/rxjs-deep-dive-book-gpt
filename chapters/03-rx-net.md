@@ -20,6 +20,52 @@ The card exercise illustrates initiative. Speed is a separate question. Yesterda
 
 **Read the argument** · [Meijer, Subject/Observer is Dual to Iterator](https://csl.stanford.edu/~christos/pldi2010.fit/meijer.duality.pdf) · [Introduction to Rx.NET, Key Types](https://introtorx.com/chapters/key-types)
 
+### Why does Iterable have two pairs of parentheses?
+
+With the four query cards in front of us, why might a reader see **B, B** when the first two cards are **B, Be**?
+
+In the Scala course, [worksheet 4.2](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/master/worksheets/src/main/scala/ws4.2Iterables2Observables.sc) and [worksheet 4.3](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/master/worksheets/src/main/scala/ws4.3Iterables2Observables2.sc) simplify the iterator interface to expose its shape. These are teaching types. The [usual Scala iterator](https://docs.scala-lang.org/overviews/collections-2.13/iterators.html) offers `hasNext` and `next()`.
+
+```scala
+import scala.util.Try
+
+type Step[T] = Try[Option[T]]
+type Iterator[T] = () => Step[T]
+type Iterable[T] = () => Iterator[T]
+
+val edits: Iterable[String] = () => {
+  val cursor = List("B", "Be", "Ber", "Bern").iterator
+  () => Try(cursor.nextOption())
+}
+```
+
+The outer function starts a traversal. The function it returns remembers the cursor. Calling `edits()()` twice opens two traversals and asks each for its first card. Instead, keep the returned function.
+
+```scala
+val pull = edits()
+pull()  // Success(Some("B"))
+pull()  // Success(Some("Be"))
+```
+
+After Ber and Bern, one more pull reports the end. `Option` distinguishes a value from the end. `Try` lets the read itself fail.
+
+| One pull returns | What the reader learns | Corresponding push notification |
+| --- | --- | --- |
+| `Success(Some(value))` | Here is a value. | `next(value)` |
+| `Success(None)` | The sequence ended normally. | `complete()` |
+| `Failure(error)` | The read failed. | `error(error)` |
+
+Now reverse who supplies the function. In the simplified push model, the reader gives the producer a function that accepts one step.
+
+```scala
+type Pull[T] = () => (() => Step[T])
+type Push[T] = (Step[T] => Unit) => Unit
+```
+
+The pull source **returns** a function. The push source **accepts** a function. Both are higher-order functions. The three outcomes survive the reversal. Silence is different from `Success(None)`. A live keyboard can be quiet for an hour and still deliver the next edit.
+
+The simplified push type leaves out cancellation. The full subscription protocol below gives the reader a way to leave early.
+
 ## One connection, several possible endings
 
 In [exercise 1 of the Microsoft lab](https://download.microsoft.com/download/1/6/1/161ABC6D-2CBB-4BFF-B9D8-D28B799FA8D8/Rx%20HOL%20JavaScript.pdf#page=2), the authors explicitly model the JavaScript objects on the two .NET 4 interfaces. Here is how their responsibilities appear in today’s RxJS.
