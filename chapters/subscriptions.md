@@ -40,6 +40,8 @@ At [2:05](https://www.youtube.com/watch?v=TxahXwv7GMM&t=125s) Meijer describes a
 
 The distinction is visible even with **zero readers**. Calling the Scala method already initiates a request. Constructing `defer(request)` waits. Our [local check](../test/subscriptions.test.mjs) models the factory and the saved response without contacting USGS. It makes no assumption about which revision appeared on screen.
 
+**Why an AsyncSubject?** In [From Promises to Subjects](subjects.md#experiment-2--move-cranberry-one-step-earlier), move a reader across the moment of completion. Compare what the reader sees when the request succeeds with what happens when it fails.
+
 ## Experiment 2 · What happens to A when B arrives?
 
 A panel has an open subscription A. A second subscription B comes along. The panel later closes. Predict **when A closes** before reading the table.

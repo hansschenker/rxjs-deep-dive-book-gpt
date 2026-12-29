@@ -41,6 +41,8 @@ Start with a temperature conversion. Move it from a single value to an array and
 
 Compare a saved list, an interval and a button. Describe what exists before subscription, what subscribing starts and what is already happening outside the program. Follow `next`, `error` and `complete` downstream. Follow subscription and teardown towards the producer. Remove a listener and confirm what keeps running.
 
+[From Promises to Subjects](chapters/subjects.md) follows three readers through Erik Meijer’s example. What can a reader learn by connecting one step before completion instead of one step after it?
+
 ### 8 · State remembers a history
 
 Turn button clicks into actions. Merge additions and removals, then use a pure update function and `scan` to obtain a stream of models. Show exactly when the initial model becomes visible. Introduce feedback by asking which later action a full station should cause.

@@ -103,6 +103,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Why did the second reader start at four?](chapters/fizz-buzz.md) Anna saves her first FizzBuzz answer. Ben plays three rounds. How can Anna’s saved result now contain six answers? Run `npm run demo:fizz-buzz` and change how each reader keeps history. [TypeScript](src/fizz-buzz.ts) · [Six tests](test/fizz-buzz.test.mjs)
 
+### From Promises to Subjects · A companion to Chapter 7
+
+[Who sees 4711?](chapters/subjects.md) Apple leaves after 42. Cranberry joins after completion. Repeat Erik Meijer’s Scala exercise in RxJS, then move Cranberry one step earlier to distinguish the latest value from the final one. Run `npm run demo:subjects`. [TypeScript](src/subjects.ts) · [Ten tests](test/subjects.test.mjs)
+
 ### Functional Reactive Programming · A companion to Chapter 8
 
 [Can the group ride together?](chapters/frp-principles.md) Follow two accounts from the Scala worksheets into RxJS. Then predict why a bike station changes its answer even though no bike moved. Follow Erik Meijer’s [five lessons on effects and Futures](chapters/frp-principles.md#experiment-3--where-do-failure-and-latency-go) through a failed lookup and a change of station. Run `npm run demo:frp`. [TypeScript](src/frp.ts) · [30 tests](test/frp.test.mjs)
