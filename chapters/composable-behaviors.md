@@ -206,6 +206,22 @@ In these tables, `Signal` takes a Control Source directly, `When` takes a select
 
 Compare `zipWith` and `combineLatestWith`. The former pairs by position. The latter needs a first value from every input, then reacts to the latest arrival from any of them. That explains why the second belongs to the time group even without a clock. Similarly, `concatWith` follows a fixed list, while `concatMap` deals with new arrivals during an active Branch.
 
+### What do On and When mean?
+
+Read `retryOnErrorWhen` as three parts. **Retry** says what to do. **OnError** identifies the source event that brings the retry policy into play. **When** asks the application for a function that returns a Control Source. A value from that Control Source starts another attempt.
+
+| Part | Question for the reader | What the builder needs |
+| --- | --- | --- |
+| `On` + event | Which event or input activates the rule? | A named trigger such as `OnComplete`, `OnError` or `OnSource`. |
+| `When` | Who supplies the control rule? | A function that creates or selects a Control Source. |
+| `Signal` | Do we already have the Control Source? | The Control Source itself. |
+
+Try a lookup that fails at 100 ms. Give each run a private connection and a virtual clock. With `retry(1)`, the next attempt starts at 100 ms. With [`retryWhen`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/retryWhen.ts) and a rule that delays each error by 200 ms, the Control Source emits at 300 ms. Disconnect at 200 ms and the next attempt never starts. The event and the permission to act can occur at different times.
+
+In [`bufferWhen`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/bufferWhen.ts), the function supplies a closing signal for each Batch. The operator determines how to use that signal. A Boolean test belongs to a different form, as in `takeWhile`.
+
+**One spelling has two roles.** In `scheduleDeliveryOn` and `scheduleConnectionOn`, a final `On` asks for a scheduler. Our [earlier vocabulary](https://github.com/hansschenker/rxjs-operator-renaming/blob/1b3e90f9427d1eeeb25717a63cb9f26b285816a5/naming-lessons.md#input-forms) already uses that convention. A builder can distinguish the roles by position. One possible refinement is to spell the scheduler form `OnScheduler`. The tables keep the current names.
+
 ## Value-based operators
 
 We group values, counts, positions, sequence order and lifecycle events here when the default policy has no separate timing requirement. For example, `bufferCount(3)` releases a Batch after three values, however far apart they arrive.
