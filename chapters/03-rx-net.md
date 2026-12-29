@@ -88,6 +88,40 @@ First-class status explains why we can pass a source around. **Composition** goe
 
 **Evidence** · [C# events, section 15.8](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/classes#158-events) · [Syme, The Early History of F#, section 9.6](https://fsharp.org/history/hopl-final/hopl-fsharp.pdf#page=30) · [First-class event sources, CF-14](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-14.md)
 
+### Which click is the first click?
+
+A traveller presses the Bern button twice. Call the clicks **A** and **B**. The main display is ready before A. A second display opens between A and B. Both displays ask for the first click. Should they show the same one?
+
+That depends on what we give them.
+
+| What we give the displays | Main display | Second display |
+| --- | --- | --- |
+| A separate DOM callback for each display, registered when it opens | A and B | B |
+| The same Promise for the first click, created before A | A | A |
+| The same Observable description, with each display taking one click from its own subscription | A | B |
+
+The callback tells the browser **what to do** on each click. A future represents **one eventual outcome**. JavaScript gives us a Promise for that purpose. An Observable lets us describe **a sequence of occurrences** and decide which ones matter. A DOM listener already handles repeated clicks. Rx lets us take the sequence of all clicks and derive a new one, such as the first click after each display opens.
+
+Here is the history behind those choices. [Netscape’s 1996 guide](https://citeseerx.ist.psu.edu/document?doi=c592d0bbadb7b7bed6dd0eccc948c3a3f9e64010&repid=rep1&type=pdf#page=35) showed how to call a function from `onClick`. The [DOM Level 2 Events recommendation](https://www.w3.org/TR/2000/REC-DOM-Level-2-Events-20001113/events.html) specified listener registration and removal in 2000. [CommonJS participants discussed Promises in 2009](https://groups.google.com/g/commonjs/c/tFO0rDFYAmg/m/0kDHteaMRB8J). In February 2010, [Matthew Podwysocki](https://weblogs.asp.net/podwysocki/introduction-to-the-reactive-extensions-for-javascript-creating-observables/) used `FromDOMEvent` to observe mouse movements. [ECMAScript standardized Promise in 2015](https://262.ecma-international.org/6.0/#sec-promise-objects). The approaches grew alongside one another.
+
+Try the comparison with the Bern button in RxJS 7.8.2. Run these lines once, before A.
+
+```ts
+import { firstValueFrom, fromEvent, take } from 'rxjs'
+
+const clicks$ = fromEvent(button, 'click')
+const firstClick = firstValueFrom(clicks$)
+const nextClick$ = clicks$.pipe(take(1))
+```
+
+`firstValueFrom` subscribes immediately. When A arrives, it resolves the Promise and removes its listener. Both displays can await that same result. With `nextClick$`, each display calls `subscribe` when it opens. Each gets its own listener, which is removed after one click or on earlier unsubscription. The button is live. A new listener receives no past clicks.
+
+**Try one change.** Call `firstValueFrom(clicks$)` again when the second display opens. Now it gets B. The two displays now have separate Promises, each with its own starting time.
+
+**RxJS 7.8.2 sources** · [fromEvent](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/fromEvent.ts) · [firstValueFrom](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/firstValueFrom.ts) · [take](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/take.ts)
+
+*Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
+
 ## Different adapters, one way to compose
 
 The native API determines how to connect. The application decides what counts as an answer. Look for the adapter that matches how often a source can deliver and how the consumer can leave.
