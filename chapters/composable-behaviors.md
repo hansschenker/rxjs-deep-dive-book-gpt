@@ -103,6 +103,26 @@ Disconnect before completion and none of the three endings runs. If the source f
 
 Now cover the **New name** column. Keep the first-match rule and ask for a fallback of zero. Which ending do you need? Changing the fallback from `-1` to `0` changes the argument. The policy still reads `OrDefault`.
 
+### Find an operator by composing the behavior
+
+Hans suggested using the **New name** column in reverse. Start with the result you want. Build as much of the name as you can, find the matching rows and read back to the **Original name** column.
+
+Try “Find the first odd number.” Compose `filter` + `Take` + `First`. Search the [value-based table](#value-based-operators) and the [configured calls](#selected-configurations) for names beginning with `filterTakeFirst`. Four rows match. **The different endings tell us which question to ask next.**
+
+1. Do you need the value or its position in the original sequence? For the position, choose `IndexOrMinusOne`.
+2. For the value, what should happen if the source completes without a match? Choose `OrUndefined`, `OrError` or `OrDefault`.
+
+| Wanted outcome | Completed teaching name | RxJS 7.8.2 call |
+| --- | --- | --- |
+| Position, or −1 | `filterTakeFirstIndexOrMinusOne` | `findIndex(odd)` |
+| Value, or undefined | `filterTakeFirstOrUndefined` | `find(odd)` |
+| Value, or an error | `filterTakeFirstOrError` | `first(odd)` |
+| Value, or zero | `filterTakeFirstOrDefault` | `first(odd, 0)` |
+
+Check the first two rows with **2, 3, 6**. The position is **1** and the value is **3**. With **2, 4, 6** followed by completion, the four rows give **−1**, **undefined**, **EmptyError** and **0**, respectively. The last choice puts `OrDefault` in the name and the actual fallback in the argument list.
+
+**How often does a completed name identify one row?** The [reference snapshot](https://github.com/hansschenker/rxjs-composable-behaviors/blob/3d4e77678ba68b3347739c54653623f2170294c2/operator-names.md) has 114 operator rows and 10 configuration examples. Grouping by the exact proposed name gives 115 names. Of these, 106 lead to one row and nine lead to two. For instance, `mergeMapAll` finds both `mergeMap` and its alias [`flatMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/flatMap.ts). Check the accepted arguments when two spellings remain. If no row matches, the tables may need another configuration example, or the intention may call for a pipeline.
+
 ## Reading the two tables
 
 The left column links to the RxJS 7.8.2 source. **Use the original names in code.** The middle column gives our teaching names for the default policies. Cover **Behavior**, predict the result and reveal the hint to check your answer. Some names already carry the intended meaning. Four aliases are included, so the 114 spellings represent 110 exported functions. Older overloads can differ even when the proposed names agree.
