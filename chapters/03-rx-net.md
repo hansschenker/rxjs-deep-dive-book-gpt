@@ -64,7 +64,55 @@ type Push[T] = (Step[T] => Unit) => Unit
 
 The pull source **returns** a function. The push source **accepts** a function. Both are higher-order functions. The three outcomes survive the reversal. Silence is different from `Success(None)`. A live keyboard can be quiet for an hour and still deliver the next edit.
 
-The simplified push type leaves out cancellation. The full subscription protocol below gives the reader a way to leave early.
+### Complexify · Who chooses the callback?
+
+We have flipped the arrows. [Worksheet 4.3](https://github.com/vasnake/Principles-of-Reactive-Programming/blob/master/worksheets/src/main/scala/ws4.3Iterables2Observables2.sc#L50-L86) now expands the small function type into a public interface. Suppose the producer has found Bern and the search is finished. How can a reader tell those two messages apart?
+
+```scala
+import scala.util.Success
+
+type Packed[T] = (Try[Option[T]] => Unit) => Unit
+type Expanded[T] = (Throwable => Unit, () => Unit, T => Unit) => Unit
+```
+
+With one callback the reader can pattern-match on each message. With three callbacks the producer selects the appropriate function. Compare the same delivery in both forms.
+
+```scala
+val packed: Packed[String] = send => {
+  send(Success(Some("Bern")))
+  send(Success(None))
+}
+
+val expanded: Expanded[String] = (onError, onCompleted, onNext) => {
+  onNext("Bern")
+  onCompleted()
+}
+```
+
+If the search fails after Bern, the last call becomes `onError(error)`. **The choice of callback now carries information that the receiver previously had to read from the message.**
+
+Group the three responses into one Observer. Give the operation that accepts it a name, `subscribe`, and return a handle so the reader can leave. These Scala teaching interfaces separate the three responsibilities.
+
+```scala
+trait Observable[T] {
+  def subscribe(observer: Observer[T]): Subscription
+}
+
+trait Observer[T] {
+  def onNext(value: T): Unit
+  def onError(error: Throwable): Unit
+  def onCompleted(): Unit
+}
+
+trait Subscription {
+  def unsubscribe(): Unit
+  def isUnsubscribed: Boolean
+}
+```
+
+**What does the return type add?** Connect a board and a phone to the same live source. Send Bern, disconnect the board, send Basel and complete. In our RxJS 7.8.2 check, the board received only Bern. The phone received both stations and completion. Both connections were closed in the end. In RxJS, `subscription.closed` answers the question represented here by `isUnsubscribed`. It cannot tell us why the connection ended.
+
+The types describe which calls are possible. The protocol also specifies their order. The three methods alone cannot prevent a producer from calling `onNext` after `onCompleted`.
 
 ## One connection, several possible endings
 
