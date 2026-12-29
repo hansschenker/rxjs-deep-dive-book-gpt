@@ -141,8 +141,12 @@ Sometimes it feels as though Erik Meijer handed us a Rubik’s Cube.
 
 **First**, we learned how to turn the faces. That was the easy part.  
 **Then**, we learned to recognize each piece by its colors.  
-**Now**, we’re discovering the principles that help us choose which moves to make and in what order.  
+**Now** comes the hardest part. We’re discovering the principles that let us solve the cube.  
 **Ultimately**, we want to teach others how to solve the cube for themselves.
+
+A turn that puts one piece in place can dislodge another. Can we find a sequence of moves that puts the new piece where it belongs and restores the pieces we had already solved?
+
+We faced a similar puzzle in Snake and the station finder. Two inputs arrive close together. **What has the first input decided, and can the second one change it?** In Snake, the first legal turn reserves the next move. In the station finder, the next edit immediately takes away the earlier reply’s right to change the screen. The question carries over to a new problem even when the answer changes.
 
 How will we know we’ve taught it well? Scramble the cube again and ask the learner, “Which move would you make next, and why?”
 
