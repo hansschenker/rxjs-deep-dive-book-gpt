@@ -114,6 +114,8 @@ trait Subscription {
 
 The types describe which calls are possible. The protocol also specifies their order. The three methods alone cannot prevent a producer from calling `onNext` after `onCompleted`.
 
+What if the board owns two connections and needs to replace one? [The algebra of subscriptions](subscriptions.md) follows Meijer’s earthquake example from a single handle to three ways of managing several lifetimes.
+
 ## One connection, several possible endings
 
 In [exercise 1 of the Microsoft lab](https://download.microsoft.com/download/1/6/1/161ABC6D-2CBB-4BFF-B9D8-D28B799FA8D8/Rx%20HOL%20JavaScript.pdf#page=2), the authors explicitly model the JavaScript objects on the two .NET 4 interfaces. Here is how their responsibilities appear in today’s RxJS.

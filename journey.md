@@ -87,6 +87,8 @@ The [What Happens Next? guide and Trace Lab](README.md#what-happens-next) connec
 
 Put two displays beside an apple conveyor. Connect the second display late. Move `share` from before to after `scan`, then try a one-value replay with explicit reference counting. Track producer starts, shared state, what a late arrival sees and when the last consumer leaves.
 
+[The algebra of subscriptions](chapters/subscriptions.md) follows two earthquake displays. Predict which connection closes first, then use Meijer’s three arrangements to decide what happens to A when B arrives.
+
 ### 14 · Stopping, failing and trying again
 
 A lookup fails while the user is still typing. Place recovery inside a Branch, then outside the switch. Predict which future edits are still accepted. Move a stop signal across the same boundary. Distinguish completion, failure, explicit unsubscription and resubscription.

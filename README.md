@@ -139,6 +139,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Why did Bern come back?](chapters/saved-stations.md) Every write takes 100 ms. Bern disappears at 120 ms and returns at 200 ms. Run `npm run demo:saved-stations` and change which commands wait for one another. Can Basel start at 30 ms while Bern stays in order? [TypeScript](src/saved-stations.ts) · [Seven tests](test/saved-stations.test.mjs)
 
+### Who owns the work? · A companion to Chapter 13
+
+[The algebra of subscriptions](chapters/subscriptions.md) · The map closes and the list still receives earthquake reports. Did the two displays share a feed? Run `npm run demo:subscriptions` to count the connections, try Erik Meijer’s three ways of managing subscriptions and see how cleanup can arrive after a connection closes. [TypeScript](src/subscriptions.ts) · [Ten tests](test/subscriptions.test.mjs)
+
 ### What can we change safely? · A companion to Chapter 17
 
 [What can the next operator tell apart?](chapters/algebra.md) The desk display shows A at 30 ms in both runs. How can moving `take(1)` past a delay change what a second display sees? Run `npm run demo:algebra` to test a lesson from CSP about safe substitution. [TypeScript](src/algebra.ts) · [Four runs](src/algebra-demo.ts) · [Tests](test/algebra.test.mjs)
