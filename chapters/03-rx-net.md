@@ -139,6 +139,25 @@ What does `share()` share here? The listener on the button. The two receivers st
 
 **Explore** · [CF-16, Observable as a communication protocol](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-16.md) · [fromEvent in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/fromEvent.ts) · [share in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/share.ts)
 
+### Is the channel still there when everyone leaves?
+
+When the traveller chooses a station, must the station finder know which displays are open? In a **publish–subscribe** system it can send the station name to a channel. Each interested receiver subscribes to that channel. The sender can keep publishing as receivers come and go.
+
+For this experiment, use a plain RxJS `Subject<string>` as a live channel. The station finder calls `channel.next(name)`. Give the display and the counter the same `channel.asObservable()` so each can listen independently.
+
+| What changes before the next selection? | Station sent | Display receives | Counter receives |
+| --- | --- | --- | --- |
+| Both subscribe | Bern | Bern | Bern |
+| The display leaves | Basel | — | Basel |
+| The counter leaves too | Luzern | — | — |
+| The display subscribes again | Zürich | Zürich | — |
+
+Why did the display miss Luzern but receive Zürich? The channel stayed open with zero receivers. A plain Subject delivers each value to the observers listening at that moment and keeps no history for later arrivals.
+
+**A channel can outlive every connection to it.** Calling `unsubscribe()` on one receiver’s subscription ends that connection. Calling `channel.complete()` ends the sequence for everyone still listening.
+
+**Compare** · [Publish-Subscribe Channel, Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html) · [Subject in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subject.ts)
+
 *Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
 
 ## Different adapters, one way to compose
