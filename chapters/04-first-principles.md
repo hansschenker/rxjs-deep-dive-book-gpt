@@ -306,7 +306,21 @@ Subscribe to each version in a separate run. What would you receive if you subsc
 - **Merge** answers *may they overlap?* Yes. When B starts, A stays connected. Bern arrives at 150 ms and Berlin at 300 ms.
 - **All** in `mergeAll` tells us to *flatten one level*. With `merge(a$, b$)` we supply them up front. With `mergeAll()` one sequence supplies them over time. We can start A before we even know what the traveller will type next.
 
-> **Map creates the Branches. All flattens the Branches. The strategy determines how the Branches coexist.**
+Hans keeps `All` visible in all four teaching names. Cover the first word in each one. What stays the same?
+
+> **Policy + Map + All**  
+> The **policy** decides whether and when to project an input and which Branches stay connected. **Map** projects each admitted input to a Branch. **All** flattens one level into a single output sequence.
+
+Uncover the policy. B arrives at 100 ms while A is active. Put a log inside `lookup`. When will you see B in the log?
+
+| Teaching name | RxJS 7.8.2 import | When does `lookup(B)` run? |
+| --- | --- | --- |
+| `mergeMapAll` | [`mergeMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeInternals.ts#L53-L71) | At 100 ms with the default limit. A stays connected. |
+| `concatMapAll` | [`concatMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatMap.ts#L82) | At 300 ms, when A completes. B waits in the queue. |
+| `switchMapAll` | [`switchMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/switchMap.ts#L102-L108) | At 100 ms, just after the connection to A closes. |
+| `exhaustMapAll` | [`exhaustMap`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/exhaustMap.ts#L84-L91) | Never. B arrives while A is active. |
+
+Now try `map(lookup), exhaustAll()`. The log shows B at 100 ms even though only A replies. The separate `map` has already called `lookup(B)` by the time `exhaustAll()` ignores the Branch. The three parts of a teaching name describe responsibilities. The policy determines when the projection runs.
 
 **What decisions describe this behavior?** We use three questions to design the station search.
 
