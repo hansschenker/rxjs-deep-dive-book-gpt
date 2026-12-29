@@ -44,6 +44,10 @@ We wrote this book for developers who want to make decisions about reactive prog
 
 The traveller types **Be**, **Ber**, **Bern** and pauses. Can we already deliver the last two edits? [Read the Chapter 4 example](chapters/04-first-principles.md#practical-rxjs-operator-naming-scheme), then [open the interactive teaching tool](https://netxpert.ch/rxjs-operator-renaming/). Start with a Behavioral Root, change one word and check your prediction in the [114-name Naming Test](https://netxpert.ch/rxjs-operator-renaming/#test).
 
+## Composable Behaviors
+
+Can you predict a fourth name from `mergeAll`, `mergeMapAll` and `switchAll`? [Try the missing cell](chapters/composable-behaviors.md), then check your prediction against the [61 value-based](chapters/composable-behaviors.md#value-based-operators) and [53 time-based](chapters/composable-behaviors.md#time-based-operators) names. The tables show the original RxJS 7.8.2 names alongside our teaching proposals.
+
 ## What Happens Next?
 
 [Read the illustrated guide (PDF)](editions/RxJS-What-Happens-Next.pdf) · [Download the interactive RxJS Trace Lab](https://github.com/hansschenker/rxjs-deep-dive-book-gpt/raw/refs/heads/main/labs/CF-26-29/RxJS-Trace-Lab.html)

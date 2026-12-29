@@ -437,6 +437,8 @@ Suppose the traveller types **Bern** while **Ber** is still loading. Only the la
 
 Some policies hide in defaults. Replay the same edits with [`throttleTime(250)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/throttleTime.ts). Call that choice `throttleLeadingOnlyTime(250)` and we can predict **Be** at 0 ms. Turn on [trailing delivery](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/throttle.ts) as well. The teaching name changes to `throttleLeadingAndTrailingTime(250)`. Now **Bern** also arrives at 250 ms. The duration stayed the same. The delivery policy changed.
 
+[Try the missing name in Composable Behaviors](composable-behaviors.md). Use the [value-based](composable-behaviors.md#value-based-operators) and [time-based](composable-behaviors.md#time-based-operators) tables to see where the same words recur. Then come back to the queue and count the calls to `lookup`.
+
 #### Where does the queue sit?
 
 Return to the two lookups for **Ber** and **Bern**. Allow just one active lookup. Put a log inside `lookup` and another where the search starts on subscription. Predict the two times for B.
