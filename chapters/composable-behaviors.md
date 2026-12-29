@@ -70,6 +70,39 @@ Our [earlier naming exercise](04-first-principles.md#practical-rxjs-operator-nam
 
 Changing a number can leave the name intact. Changing a policy may need a new word. With `throttleTime`, for example, allowing trailing delivery changes which edits may appear even when the duration stays fixed. See the [configuration examples](#selected-configurations).
 
+### Learn from the New name column
+
+**The combination can be new even when every part is familiar.** Hans suggests treating the right column as a learning exercise. Define a part before using it in a new combination, then keep its meaning consistent. The 28 starting behaviors give us verbs. We also need words for positions, boundaries and outcomes.
+
+Try a small vocabulary before looking at the RxJS names. The question is “Which odd number arrives first?”
+
+| Part | Prediction |
+| --- | --- |
+| `filter` | Only values that pass our test qualify. |
+| `TakeFirst` | Deliver the first qualifying value and complete immediately. |
+| `OrUndefined` | If the source completes without a match, emit `undefined` and complete. |
+| `OrError` | If the source completes without a match, signal an error. |
+| `OrDefault` | If the source completes without a match, emit the supplied fallback and complete. |
+
+Run each search separately. With **2, 3, 6**, all three deliver **3** and complete as soon as 3 arrives. Now use **2, 4, 6**. Pause before completion. What has each reader received? What will change when the source completes?
+
+<details>
+<summary>Reveal the RxJS calls and check the predictions</summary>
+
+Here `odd` tests whether a number is odd. Until the source completes, all three readers are still waiting.
+
+| Original call | New name | On completion with no match |
+| --- | --- | --- |
+| [`find(odd)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/find.ts) | `filterTakeFirstOrUndefined` | Emit `undefined`, then complete. |
+| [`first(odd)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/first.ts) | `filterTakeFirstOrError` | Signal `EmptyError`. |
+| [`first(odd, -1)`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/first.ts) | `filterTakeFirstOrDefault` | Emit `-1`, then complete. |
+
+Disconnect before completion and none of the three endings runs. If the source fails before a match, all three forward that failure.
+
+</details>
+
+Now cover the **New name** column. Keep the first-match rule and ask for a fallback of zero. Which ending do you need? Changing the fallback from `-1` to `0` changes the argument. The policy still reads `OrDefault`.
+
 ## Reading the two tables
 
 The left column links to the RxJS 7.8.2 source. **Use the original names in code.** The right column gives our teaching names for the default policies. Some names already carry the intended meaning. Four aliases are included, so the 114 spellings represent 110 exported functions. Older overloads can differ even when the proposed names agree.
