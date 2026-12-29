@@ -168,6 +168,25 @@ Why did the display miss Luzern but receive Zürich? The channel stayed open wit
 
 **Compare** · [Observable.subscribe in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Observable.ts) · [Publish-Subscribe Channel, Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/patterns/messaging/PublishSubscribeChannel.html) · [Subject in RxJS 7.8.2](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subject.ts)
 
+### From events to reactive systems
+
+A sensor at Bern station reports 21 °C. The station service receives the reading. If the service sends a push notification to a traveller’s phone, it becomes the sender in a second exchange. **Sender and receiver are roles in an exchange.** What counts as an external event depends on where we draw the system boundary.
+
+Now take the station service as our system. Its display must mark a reading as stale after five seconds without a new report. The sensor reports 21 °C twice. Can we ignore the second report?
+
+| Time | Input to the service | What the traveller sees |
+| --- | --- | --- |
+| 0 s | The sensor reports 21 °C. | 21 °C |
+| 3 s | The sensor reports 21 °C again. The deadline moves from 5 s to 8 s. | Still 21 °C |
+| 8 s | The timer fires. | Reading out of date |
+| 10 s | The sensor reports 21 °C again. | 21 °C |
+
+**The temperature stayed the same. The second report gave us a fresh observation.** At 8 s we know the service has received no new reading for five seconds. The cause is still unknown.
+
+Try this with RxJS 7.8.2. Use `switchMap` to show each reading immediately and replace the previous timer. Apply `distinctUntilChanged()` to the resulting display values. In our virtual-time check, moving that filter before `switchMap` made the display go stale at 5 s and miss the recovery at 10 s.
+
+The [input, logic and output model](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-22.md) helps us specify a response over time. The [Reactive Manifesto](https://www.reactivemanifesto.org/) asks a wider question. Can the service stay responsive when a sensor fails or thousands of stations report at once? [Explore the four system properties](message-order.md#what-makes-the-whole-system-reactive).
+
 *Hans Schenker, author · ChatGPT (OpenAI), AI co-author.*
 
 ## Different adapters, one way to compose
