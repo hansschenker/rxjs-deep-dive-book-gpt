@@ -79,6 +79,13 @@ Start each row with the learner’s question. The first name in the right column
 
 **Coordination or concurrency?** If we already have temperature and humidity readings, decide [which values belong together](receipts.md). If each station selection creates a new lookup, decide [which work may remain active](04-first-principles.md#a-three-level-teaching-model). An operator such as `mergeScan` raises two questions at once. It remembers state and admits overlapping Branches.
 
+**Does `All` mean every Branch gets a turn?** Reuse [the two lookups from Chapter 4](04-first-principles.md#where-did-all-go-in-mergemap). The source supplies A at 0 ms and B at 100 ms. Each lookup gives one reply, A after 300 ms and B after 50 ms, measured from connection. Run each operator separately. Leave the source open. Which lookups start?
+
+- [`mergeAll()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeAll.ts) starts both as they arrive. [`switchAll()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/switchAll.ts) closes A to start B. [`concatAll()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatAll.ts) starts B at 300 ms. [`exhaustAll()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/exhaustAll.ts) never starts B.
+- [`combineLatestAll()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/combineLatestAll.ts) and [`zipAll()`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/zipAll.ts) start neither lookup. Both [collect the Branches until the source completes](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/joinAllInternals.ts). Now complete the source at 101 ms. Both lookups start then. B replies first at 151 ms. At 401 ms each operator delivers `[A, B]` in source order.
+
+Read **`…All`** as *flatten one level*. The source supplies Branches. The rest of the name tells us when to connect and how their values contribute to one output sequence.
+
 **Timing or scheduling?** A 300 ms quiet period is a condition for releasing a search. A scheduler supplies the clock for that interval. Moving the delivery of every notification onto a scheduler with `observeOn` does not suppress a burst of edits.
 
 **Recovery or resubscription?** A failed lookup can switch to a cached result with `catchError` or try the same source again with `retry`. A successful completion can start another run with `repeat`. Explicit cancellation alone triggers neither `retry` nor `repeat`.
