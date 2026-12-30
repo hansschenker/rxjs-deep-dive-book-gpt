@@ -99,6 +99,23 @@ Change the label to `(id, index) => id + index`. For batches containing A and B 
 
 The business question is precise. Should we number tickets across the day or restart numbering for each batch?
 
+### Can the station sort each batch separately?
+
+The desk receives platform numbers **3, 1, 4, 3, 2**. The first three arrive together. Can the desk put those three in order and publish them immediately if the whole display must end up sorted?
+
+| Same sorting function | First three arrivals | On normal completion |
+| --- | --- | --- |
+| `toArray(), map(quickSort)` | Nothing yet | `[1, 2, 3, 3, 4]` |
+| `bufferCount(3), map(quickSort)` | `[1, 3, 4]` | `[2, 3]` |
+
+Read the two batches in order. The 4 comes before the 2. Both batches pass a sorting test on their own, and both copies of 3 survive. The error lies at the join.
+
+**Our rule for ordered values.** For two nonempty finite lists of integers, sorting each list and appending the results agrees with sorting the combined list exactly when `max(A) <= min(B)`. Once each list is sorted, the only adjacent pair left to check is the last element of A and the first of B. If either list is empty, the flattened values agree automatically.
+
+Even when that condition holds, an observer of **time** can distinguish the workflows. A complete batch can arrive before the source finishes. Cancel after the fourth arrival and the batch display keeps its first three numbers, while the whole-input display has received nothing.
+
+Erik Meijer’s [FP101x quicksort example](https://www.youtube.com/watch?v=4KUx8Yqh0Ss&t=592s) supplies the list algorithm. The [batch comparison](https://github.com/hansschenker/functional-programming-101-erik-meijer/blob/4d405db94b7445fe230ca4f0af64666096b287ed/lessons/002/README.md#try-it-in-rxjs) is our extension. Its [RxJS 7.8.2 tests](https://github.com/hansschenker/functional-programming-101-erik-meijer/blob/4d405db94b7445fe230ca4f0af64666096b287ed/lessons/002/sort.mts) check both emission times and cancellation.
+
 ## A test for every proposed law
 
 [CF-02](https://github.com/hansschenker/rxjs-cf/blob/d54bdb7ad62a259847ba121440273516c613ffab/docs/CF-02.md#4-consolidated-conditional-laws) gives conditional composition laws. [CF-05](https://github.com/hansschenker/rxjs-cf/blob/d54bdb7ad62a259847ba121440273516c613ffab/docs/CF-05.md#2-semantic-objects-and-an-explicit-observation-contract) names four levels of observation. Use a context that can expose the information each level adds.
