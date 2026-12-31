@@ -20,6 +20,45 @@ The card exercise illustrates initiative. Speed is a separate question. Yesterda
 
 **Read the argument** · [Meijer, Subject/Observer is Dual to Iterator](https://csl.stanford.edu/~christos/pldi2010.fit/meijer.duality.pdf) · [Introduction to Rx.NET, Key Types](https://introtorx.com/chapters/key-types)
 
+### Who asks for the second card?
+
+Suppose the reader needs a moment to check **B**. Can **Be** arrive before the check finishes? Replay just those two cards with the same JavaScript async generator in both rounds. Predict where `finished B` will appear.
+
+```js
+import { defer, from } from 'rxjs'
+
+async function* edits() {
+  yield 'B'
+  yield 'Be'
+}
+
+async function inspect(edit) {
+  console.log('received', edit)
+  if (edit === 'B') {
+    await new Promise(resolve => setTimeout(resolve, 0))
+    console.log('finished B')
+  }
+}
+
+for await (const edit of edits()) await inspect(edit)
+
+const edits$ = defer(() => from(edits()))
+edits$.subscribe(inspect)
+```
+
+| Reader | First | Second | Third |
+| --- | --- | --- | --- |
+| `for await` with `await inspect(edit)` | received B | finished B | received Be |
+| RxJS 7.8.2 with `subscribe(inspect)` | received B | received Be | finished B |
+
+In the first round, the loop waits for the check to finish before calling `iterator.next()` again. In the second, `from` reads the generator and calls `observer.next(value)` for each card. RxJS does not await the Promise returned by `inspect`. The adapter can ask for **Be** while the reader is still checking **B**. The timer simulates a slow check.
+
+**The same word travels in opposite directions.** The consumer calls `iterator.next()` to request a value. The producer calls `observer.next(value)` to deliver one. Both rounds involve asynchronous work.
+
+Here `defer` creates a fresh generator for each subscription. Each reader can start at **B**. Passing one generator object directly to `from` would give both readers the same cursor.
+
+**Check the protocols** · [JavaScript async generator steps](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/AsyncGenerator/next) · [RxJS 7.8.2 async iteration](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/innerFrom.ts#L112-L132) · [Observer delivery](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/Subscriber.ts#L151-L161) · [Per-subscription factory](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/observable/defer.ts#L46-L56)
+
 ### Why does Iterable have two pairs of parentheses?
 
 With the four query cards in front of us, why might a reader see **B, B** when the first two cards are **B, Be**?
