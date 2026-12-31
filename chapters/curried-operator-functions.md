@@ -128,6 +128,8 @@ npm test
 
 The [tests](../test/curried-operator-functions.test.mjs) compare both configurations with native RxJS over all 121 lists of length zero through four drawn from `−1, 0, 2`, using addition and subtraction. They also check the update indices, explicit `undefined`, source errors, early departure, two readers and upstream cancellation. The [course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/curried-operator-functions.md#worksheet) lets you predict the observations before you run the clock.
 
+[Continue with Configuration Composition and Operator Composition](configuration-composition.md). Can we choose a replay buffer size and a lifetime policy independently? What happens if we put each decision in a separate operator?
+
 ## Sources and interpretation
 
 The [project analysis](https://github.com/hansschenker/rxjs-curried/blob/a106b7bcb11001e5edb0f7a86884633463b41539/docs/analysis.md) and [original experiment](https://github.com/hansschenker/rxjs-curried/blob/a106b7bcb11001e5edb0f7a86884633463b41539/examples/lesson.mjs) cover both interfaces. The [inventory](https://github.com/hansschenker/rxjs-curried/blob/a106b7bcb11001e5edb0f7a86884633463b41539/docs/operators.md) includes 114 public pipeable names, including aliases and deprecated names. Of these, 41 have current multi-argument forms in RxJS 7.8.2. Deprecated pipeable `partition` returns two Observables, so it cannot have the ordinary `OperatorFunction` output type.

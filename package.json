@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json",
-    "test": "npm run build && node --test test/algebra.test.mjs test/behavior-name.test.mjs test/coordination.test.mjs test/curried-operator-functions.test.mjs test/dependent-generators.test.mjs test/fizz-buzz.test.mjs test/flattening.test.mjs test/fold-abstracted-recursion.test.mjs test/fold-composition.test.mjs test/fp101.test.mjs test/frp.test.mjs test/message-order.test.mjs test/minimum-segment.test.mjs test/motion.test.mjs test/operator-transformations.test.mjs test/our-third-step.test.mjs test/pagination.test.mjs test/pattern-matching.test.mjs test/podcast.test.mjs test/readiness.test.mjs test/receipts.test.mjs test/saved-stations.test.mjs test/station-search.test.mjs test/station-sources.test.mjs test/subjects.test.mjs test/subscriptions.test.mjs",
+    "test": "npm run build && node --test test/algebra.test.mjs test/behavior-name.test.mjs test/configuration-composition.test.mjs test/coordination.test.mjs test/curried-operator-functions.test.mjs test/dependent-generators.test.mjs test/fizz-buzz.test.mjs test/flattening.test.mjs test/fold-abstracted-recursion.test.mjs test/fold-composition.test.mjs test/fp101.test.mjs test/frp.test.mjs test/message-order.test.mjs test/minimum-segment.test.mjs test/motion.test.mjs test/operator-transformations.test.mjs test/our-third-step.test.mjs test/pagination.test.mjs test/pattern-matching.test.mjs test/podcast.test.mjs test/readiness.test.mjs test/receipts.test.mjs test/saved-stations.test.mjs test/station-search.test.mjs test/station-sources.test.mjs test/subjects.test.mjs test/subscriptions.test.mjs",
     "demo": "npm run build && node dist/demo.js",
     "demo:algebra": "npm run build && node dist/algebra-demo.js",
     "demo:cf30": "npm run build && node dist/message-order-demo.js",
     "test:cf30": "npm run build && node --test test/message-order.test.mjs",
+    "demo:configuration": "npm run build && node dist/configuration-composition-demo.js",
     "demo:coordination": "npm run build && node dist/coordination-demo.js",
     "demo:curried": "npm run build && node dist/curried-operator-functions-demo.js",
     "demo:fizz-buzz": "npm run build && node dist/fizz-buzz-demo.js",
