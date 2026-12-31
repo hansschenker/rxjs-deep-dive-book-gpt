@@ -112,6 +112,8 @@ npm test
 
 The [demo](../src/configuration-composition-demo.ts) logs the readers and the original source separately. Compare the source's `complete` and `disconnected` lines. Only the latter appears at 6 ms in the configured run. The [tests](../test/configuration-composition.test.mjs) record both values delivered in the same virtual millisecond, assert upstream subscription intervals and vary one setting at a time. They also check reconnection, completion and error.
 
+[Continue with Functional RxJS Programming](functional-rxjs-programming.md). Use these replay policies as two words in a station application's vocabulary, then build an operator for a different kind of decision.
+
 ## Sources and interpretation
 
 - RxJS 7.8.2 [`shareReplay`](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/shareReplay.ts#L155-L172) chooses a `ReplaySubject`, defaults the omitted limits to infinity and passes `refCount` to `share` as `resetOnRefCountZero`.
