@@ -150,6 +150,8 @@ A new name is useful when a reader can predict a consequence and a test can disp
 - [Functional account example in rxjs-curried](https://github.com/hansschenker/rxjs-curried/blob/b01372f5d1e9f054c5cc32792d9e2cbd1cbd881b/examples/functional/account.ts) demonstrates the same separation of rules, operators and input wiring. This chapter runs directly on RxJS 7.8.2.
 - Versioned RxJS implementations for [replay](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/shareReplay.ts#L155-L172), [throttling](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/throttle.ts), [debouncing](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/debounceTime.ts) and [switching](https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/switchMap.ts) establish the underlying behavior.
 
+**Continue with [TSDoc for Functional RxJS Operators](tsdoc-for-functional-rxjs-operators.md).** Which sentence tells a new reader what the replay name promises? Test it by closing the last display.
+
 ## Essential Statements
 
 > **Functional programming moves complexity into the construction of reusable abstractions so that application programming becomes simpler and more expressive.**

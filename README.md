@@ -151,6 +151,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Which decisions belong in an operator name?](chapters/functional-rxjs-programming.md) Follow five levels of construction from a pure station rule to shared state, session history and a cancellable search. Run `npm run demo:functional` to see how Bern can still appear after the user types Basel. [TypeScript](src/functional-rxjs-programming.ts) · [Tests](test/functional-rxjs-programming.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/functional-rxjs-programming.md#worksheet)
 
+### TSDoc for Functional RxJS Operators · A companion to Chapter 9
+
+[Which message appears when the display reopens?](chapters/tsdoc-for-functional-rxjs-operators.md) Two operators have the same type and buffer size. Hover over the names, predict the first value and run `npm run demo:tsdoc`. Then find the completion time that reverses the order of two timed outputs. [Demo](src/tsdoc-for-functional-rxjs-operators-demo.ts) · [Tests](test/tsdoc-for-functional-rxjs-operators.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/tsdoc-for-functional-rxjs-operators.md#worksheet)
+
 ### Choosing by theme · A companion to Chapter 9
 
 [What is the main theme of an RxJS operator?](chapters/operator-themes.md) A single search box can raise questions about projection, state and concurrency. Find the learner’s question in a map of 21 themes covering 114 operator names. Then test the difference between filtering values and closing a connection.

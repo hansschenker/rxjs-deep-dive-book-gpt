@@ -75,6 +75,8 @@ Begin with “stop adjacent repeats” and “show each station once”. Compare
 
 [Functional RxJS Programming](chapters/functional-rxjs-programming.md) uses five levels of construction to turn a policy into a reusable operator. Work out which decisions are fixed by `replayWhileObserved(1)` and which can still change. Then compare the station count, message history and search workflows.
 
+[TSDoc for Functional RxJS Operators](chapters/tsdoc-for-functional-rxjs-operators.md) asks which parts of a policy you can predict from a name, a type and a hover. Keep the capacity fixed and close the last display. What does the next reader receive?
+
 [Choose by theme](chapters/operator-themes.md). Ask what needs to change, what must be remembered and which work can overlap. The 21 teaching themes group the 114 names in our operator catalog by the question each helps answer.
 
 [RxJS operators as transformations](chapters/operator-transformations.md) asks what changes and what stays the same for one reading, a whole sequence and two overlapping readers. Predict who remembers the previous bike count.
