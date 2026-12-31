@@ -37,6 +37,8 @@ A bicycle station starts with eight bikes. The changes are +3, −2 and +1. The 
 
 [From FP101x to RxJS](chapters/fp101.md) uses Erik Meijer’s membership exercise to derive two ways to search the same input. When is one match enough? Change the ending of a run to test both the answer and the lifetime of the connection.
 
+[Fold as Abstracted Recursion and Function Composition](chapters/fold-composition.md) connects Chapters 5 and 6. A fold can remember a score or a rule that works on any starting score. Send the same two functions to four readers. Predict which answers survive a failure and which wait for completion.
+
 ### 6 · Functions, operators and composition
 
 Start with a temperature conversion. Move it from a single value to an array and then to an Observable. Distinguish calling a function, configuring `map` and composing a pipeline. Predict which function runs at construction and which runs for each arrival. Read the type of the whole composition from its pieces.

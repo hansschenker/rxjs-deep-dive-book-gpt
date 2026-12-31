@@ -111,6 +111,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [What Erik Meijer’s course teaches us about RxJS](chapters/fp101.md) starts with five numbers and two readers looking for 2. A gate can open at 3 ms. An auditor waits until 11 ms. Try `npm run demo:fp101` and interrupt both at 6 ms. Which requirement would a test of the final Boolean miss? [TypeScript](src/fp101.ts) · [Seven tests](test/fp101.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/fp101.md#worksheet)
 
+### Fold as Abstracted Recursion and Function Composition
+
+[Why do the same two rules give 8 and 7?](chapters/fold-composition.md) Follow a list from `foldr (+) 0` to `foldr (.) id`. Let an Observable deliver the rules one at a time. Run `npm run demo:fold-composition` to see what each reader keeps and when it can publish. [TypeScript](src/fold-composition.ts) · [Tests](test/fold-composition.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/fold-composition.md#worksheet)
+
 ### Functional JavaScript · A companion to Chapter 6
 
 [Why did the second reader start at four?](chapters/fizz-buzz.md) Anna saves her first FizzBuzz answer. Ben plays three rounds. How can Anna’s saved result now contain six answers? Run `npm run demo:fizz-buzz` and change how each reader keeps history. [TypeScript](src/fizz-buzz.ts) · [Six tests](test/fizz-buzz.test.mjs)
