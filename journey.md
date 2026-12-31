@@ -23,6 +23,8 @@ One example carries the opening part. A traveller typing Bern sometimes gets Ber
 | [3 · The influence of Rx.NET](chapters/03-rx-net.md) | How can very different event sources be composed? | Choose one station from three sources, then compare two timing rules on four edits. |
 | [4 · From first principles](chapters/04-first-principles.md) | Which event makes a result stale? Who keeps a request alive? | [Count page requests across two displays](chapters/04-first-principles.md#a-two-level-teaching-model), then [compare four policies and build a shared station finder](chapters/04-first-principles.md#a-three-level-teaching-model). |
 
+[Chapter 2 companion · Dependent Generators and Higher-Order Observables](chapters/dependent-generators.md) follows a return ticket through a Haskell list comprehension and four RxJS policies. Which row is still active when the next departure arrives?
+
 [Chapter 4 companion · Composable Behaviors](chapters/composable-behaviors.md) asks how much of a lookup’s behavior you can predict from its name. Compare the two naming tables and test what happens before the lookup starts.
 
 ## Part II · From familiar JavaScript to reactive computation

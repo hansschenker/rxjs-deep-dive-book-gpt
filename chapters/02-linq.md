@@ -292,6 +292,8 @@ Read `q <- queries` in two ways. In the comprehension it is a **generator clause
 
 Where is the function? It is `stationsFor`. Where is the operation that uses it? It is `>>=`, pronounced **bind**. For lists, `queries >>= stationsFor` means `concatMap stationsFor queries`. Each query can contribute zero, one or many stations. An empty list contributes nothing and we move to the next query.
 
+**Try it with three departure days.** [Dependent Generators and Higher-Order Observables](dependent-generators.md) turns `y <- [x..3]` into a Branch. Can you tell which flattening policy produced the six pairs? Give each row a clock and look for `(2,2)`.
+
 ### How do two from clauses become one SelectMany?
 
 Put the query label back on the board. Suppose `Ber` finds both Bern and Berlin. The reader should receive two pairs, **(Ber, Bern)** and **(Ber, Berlin)**. Where does the first name come from when the second one arrives?

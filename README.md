@@ -85,6 +85,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Matthew Podwysocki on early Rx.NET and RxJS](chapters/01-history-and-evolution.md#matthew-podwysocki-on-early-rxnet-and-rxjs) revisits .NET Rocks! episode 558. Run `npm run demo:podcast` to see why the pencil draws B, C and E. Then watch what happens when the dictionary answers a little sooner. The [two workflows](src/podcast.ts) and [tests](test/podcast.test.mjs) run on a virtual clock without a mouse or a network connection.
 
+### Dependent Generators and Higher-Order Observables · A companion to Chapter 2
+
+[Where did (2,1) go?](chapters/dependent-generators.md) A passenger who leaves on day 2 can return on day 2 or 3. Turn a Haskell comprehension into three Branches and six pairs. Run `npm run demo:generators` to see which pairs survive when departures overlap. [TypeScript](src/dependent-generators.ts) · [Seven checks](test/dependent-generators.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/dependent-generators.md#worksheet)
+
 ### A second experiment in Chapter 3
 
 [One unifying interface for event sources](chapters/03-rx-net.md#one-unifying-interface-for-event-sources) compares Rx.NET and RxJS. Try `npm run demo:sources` after installing the dependencies. A button, a speech callback and a ticket reader’s Promise compete to supply the first nonblank station. The [source adapters](src/station-sources.ts) are separate from the rule that chooses the station. The [tests](test/station-sources.test.mjs) cover independent subscriptions, cleanup, errors and late replies.
