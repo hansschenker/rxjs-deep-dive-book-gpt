@@ -4,6 +4,8 @@
 
 *Companion to Chapters 5 and 6 · RxJS 7.8.2 · Hans Schenker and ChatGPT (OpenAI), AI co-author*
 
+[Start with Fold — Abstracted Recursion](fold-abstracted-recursion.md) to see how a fold can keep a running distance. Here we let it keep a function.
+
 ## Intuition · Can you use the answer twice?
 
 A scorekeeper starts with 3 points. Two instructions arrive, first **add one**, then **double**. The scorekeeper writes 4, then 8.

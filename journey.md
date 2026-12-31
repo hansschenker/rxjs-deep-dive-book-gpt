@@ -37,6 +37,8 @@ A bicycle station starts with eight bikes. The changes are +3, −2 and +1. The 
 
 [From FP101x to RxJS](chapters/fp101.md) uses Erik Meijer’s membership exercise to derive two ways to search the same input. When is one match enough? Change the ending of a run to test both the answer and the lifetime of the connection.
 
+[Fold — Abstracted Recursion](chapters/fold-abstracted-recursion.md) starts with a runner's distance and a lap count. Extract the recursive pattern, then use one addition rule to drive a display and a receipt printer. Why can the display already show 15 km when the printer still has nothing to send?
+
 [Fold as Abstracted Recursion and Function Composition](chapters/fold-composition.md) connects Chapters 5 and 6. A fold can remember a score or a rule that works on any starting score. Send the same two functions to four readers. Predict which answers survive a failure and which wait for completion.
 
 ### 6 · Functions, operators and composition

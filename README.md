@@ -111,6 +111,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [What Erik Meijer’s course teaches us about RxJS](chapters/fp101.md) starts with five numbers and two readers looking for 2. A gate can open at 3 ms. An auditor waits until 11 ms. Try `npm run demo:fp101` and interrupt both at 6 ms. Which requirement would a test of the final Boolean miss? [TypeScript](src/fp101.ts) · [Seven tests](test/fp101.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/fp101.md#worksheet)
 
+### Fold — Abstracted Recursion
+
+[When is 15 km final?](chapters/fold-abstracted-recursion.md) Derive a list fold, then give the same five laps to a running display and a receipt printer. Run `npm run demo:fold` and move the stop signal to find out who receives a partial total. [TypeScript](src/fold-abstracted-recursion.ts) · [Tests](test/fold-abstracted-recursion.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/fold-abstracted-recursion.md#worksheet)
+
 ### Fold as Abstracted Recursion and Function Composition
 
 [Why do the same two rules give 8 and 7?](chapters/fold-composition.md) Follow a list from `foldr (+) 0` to `foldr (.) id`. Let an Observable deliver the rules one at a time. Run `npm run demo:fold-composition` to see what each reader keeps and when it can publish. [TypeScript](src/fold-composition.ts) · [Tests](test/fold-composition.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/fold-composition.md#worksheet)
