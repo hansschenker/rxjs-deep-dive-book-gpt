@@ -35,6 +35,8 @@ A bicycle station starts with eight bikes. The changes are +3, −2 and +1. The 
 
 [How far did the bike count fall?](chapters/bird-lists.md) follows Richard Bird’s *An Introduction to the Theory of Lists*. Two histories show the same record. One more departure reveals why the dispatcher needs to remember a second number.
 
+[From FP101x to RxJS](chapters/fp101.md) uses Erik Meijer’s membership exercise to derive two ways to search the same input. When is one match enough? Change the ending of a run to test both the answer and the lifetime of the connection.
+
 ### 6 · Functions, operators and composition
 
 Start with a temperature conversion. Move it from a single value to an array and then to an Observable. Distinguish calling a function, configuring `map` and composing a pipeline. Predict which function runs at construction and which runs for each arrival. Read the type of the whole composition from its pieces.

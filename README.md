@@ -107,6 +107,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [How far did the bike count fall?](chapters/bird-lists.md) A station opens with eight bikes and closes with ten. How did it lose seven along the way? Derive two `scan` operations from Bird’s minimum segment problem, then decide when to use `reduce`. [TypeScript](src/minimum-segment.ts) · [Tests](test/minimum-segment.test.mjs)
 
+### From FP101x to RxJS · A companion to Chapter 5
+
+[What Erik Meijer’s course teaches us about RxJS](chapters/fp101.md) starts with five numbers and two readers looking for 2. A gate can open at 3 ms. An auditor waits until 11 ms. Try `npm run demo:fp101` and interrupt both at 6 ms. Which requirement would a test of the final Boolean miss? [TypeScript](src/fp101.ts) · [Seven tests](test/fp101.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/fp101.md#worksheet)
+
 ### Functional JavaScript · A companion to Chapter 6
 
 [Why did the second reader start at four?](chapters/fizz-buzz.md) Anna saves her first FizzBuzz answer. Ben plays three rounds. How can Anna’s saved result now contain six answers? Run `npm run demo:fizz-buzz` and change how each reader keeps history. [TypeScript](src/fizz-buzz.ts) · [Six tests](test/fizz-buzz.test.mjs)
