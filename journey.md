@@ -53,6 +53,8 @@ Turn button clicks into actions. Merge additions and removals, then use a pure u
 
 [Principles of Functional Reactive Programming in RxJS](chapters/frp-principles.md) compares the Scala course’s account signals with an RxJS total. Then two displays share a bicycle count. What should change when one rider decides to walk?
 
+[Pattern Matching in TypeScript](chapters/pattern-matching.md) turns a counter’s four decisions into a transition function. Add a reset button to expose two missing decisions, then follow a tick through two displays to learn which connection is still open.
+
 **Explore further** · [First Principles](https://github.com/hansschenker/rxjs-from-first-principles) · [Functional programming](https://github.com/hansschenker/rxjs-fp) · [State machines](https://github.com/hansschenker/rxjs-statemachine) · [Communication](https://github.com/hansschenker/rxjs-cf/blob/main/docs/CF-16.md)
 
 ## Part III · Decide what should flow, when and to whom

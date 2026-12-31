@@ -123,6 +123,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [The symmetry of success and failure](chapters/frp-principles.md#the-symmetry-of-success-and-failure) · Four routes to the same two bikes. What distinguishes Scala’s `map` and `flatMap` from `recover` and `recoverWith`? Then [make both lookups fail](chapters/frp-principles.md#which-error-should-the-reader-see) to see why `fallbackTo` preserves the primary error. [Try the course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/future-promise-observable.md#the-symmetry-of-success-and-failure).
 
+### Pattern Matching in TypeScript · A companion to Chapter 8
+
+[Why do two ticks disappear?](chapters/pattern-matching.md) Compare the Haskell equations with four TypeScript patterns. Run `npm run demo:pattern-matching` and follow the ticks at 50 and 70 ms. Only one reaches the counter. [Transition function](src/pattern-matching.ts) · [Seven tests](test/pattern-matching.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/pattern-matching.md#worksheet)
+
 ### Choosing by theme · A companion to Chapter 9
 
 [What is the main theme of an RxJS operator?](chapters/operator-themes.md) A single search box can raise questions about projection, state and concurrency. Find the learner’s question in a map of 21 themes covering 114 operator names. Then test the difference between filtering values and closing a connection.

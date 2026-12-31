@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json",
-    "test": "npm run build && node --test test/algebra.test.mjs test/behavior-name.test.mjs test/coordination.test.mjs test/dependent-generators.test.mjs test/fizz-buzz.test.mjs test/flattening.test.mjs test/frp.test.mjs test/message-order.test.mjs test/minimum-segment.test.mjs test/motion.test.mjs test/operator-transformations.test.mjs test/our-third-step.test.mjs test/pagination.test.mjs test/podcast.test.mjs test/readiness.test.mjs test/receipts.test.mjs test/saved-stations.test.mjs test/station-search.test.mjs test/station-sources.test.mjs test/subjects.test.mjs test/subscriptions.test.mjs",
+    "test": "npm run build && node --test test/algebra.test.mjs test/behavior-name.test.mjs test/coordination.test.mjs test/dependent-generators.test.mjs test/fizz-buzz.test.mjs test/flattening.test.mjs test/frp.test.mjs test/message-order.test.mjs test/minimum-segment.test.mjs test/motion.test.mjs test/operator-transformations.test.mjs test/our-third-step.test.mjs test/pagination.test.mjs test/pattern-matching.test.mjs test/podcast.test.mjs test/readiness.test.mjs test/receipts.test.mjs test/saved-stations.test.mjs test/station-search.test.mjs test/station-sources.test.mjs test/subjects.test.mjs test/subscriptions.test.mjs",
     "demo": "npm run build && node dist/demo.js",
     "demo:algebra": "npm run build && node dist/algebra-demo.js",
     "demo:cf30": "npm run build && node dist/message-order-demo.js",
@@ -17,6 +17,7 @@
     "demo:generators": "npm run build && node dist/dependent-generators-demo.js",
     "demo:motion": "npm run build && node dist/motion-demo.js",
     "demo:pagination": "npm run build && node dist/pagination-demo.js",
+    "demo:pattern-matching": "npm run build && node dist/pattern-matching-demo.js",
     "demo:podcast": "npm run build && node dist/podcast-demo.js",
     "demo:readiness": "npm run build && node dist/readiness-demo.js",
     "demo:receipts": "npm run build && node dist/receipts-demo.js",
@@ -25,7 +26,7 @@
     "demo:subjects": "npm run build && node dist/subjects-demo.js",
     "demo:subscriptions": "npm run build && node dist/subscriptions-demo.js"
   },
-  "dependencies": { "rxjs": "7.8.2" },
+  "dependencies": { "rxjs": "7.8.2", "ts-pattern": "5.9.2" },
   "devDependencies": { "typescript": "5.8.3" },
   "engines": { "node": ">=22" }
 }
