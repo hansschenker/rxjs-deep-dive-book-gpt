@@ -155,6 +155,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Which message appears when the display reopens?](chapters/tsdoc-for-functional-rxjs-operators.md) Two operators have the same type and buffer size. Hover over the names, predict the first value and run `npm run demo:tsdoc`. Then find the completion time that reverses the order of two timed outputs. [Demo](src/tsdoc-for-functional-rxjs-operators-demo.ts) · [Tests](test/tsdoc-for-functional-rxjs-operators.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/tsdoc-for-functional-rxjs-operators.md#worksheet)
 
+### Currying as a Design Strategy · A companion to Chapters 9 and 12
+
+[What should the dashboard developer have to decide?](chapters/currying-as-a-design-strategy.md) Save `mergeMap(load)` once, then use `loadThreeAtOnce` or choose a custom limit. Run `npm run demo:currying-design` to find two policies with different first results and the same finish time. [Demo](src/currying-as-a-design-strategy-demo.ts) · [Tests](test/currying-as-a-design-strategy.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/currying-as-a-design-strategy.md#worksheet)
+
 ### Choosing by theme · A companion to Chapter 9
 
 [What is the main theme of an RxJS operator?](chapters/operator-themes.md) A single search box can raise questions about projection, state and concurrency. Find the learner’s question in a map of 21 themes covering 114 operator names. Then test the difference between filtering values and closing a connection.

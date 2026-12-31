@@ -77,6 +77,8 @@ Begin with “stop adjacent repeats” and “show each station once”. Compare
 
 [TSDoc for Functional RxJS Operators](chapters/tsdoc-for-functional-rxjs-operators.md) asks which parts of a policy you can predict from a name, a type and a hover. Keep the capacity fixed and close the last display. What does the next reader receive?
 
+[Currying as a Design Strategy](chapters/currying-as-a-design-strategy.md) asks who should decide the concurrency limit. Keep a loader as `mergeMapLoad`, name the three-load policy and check which report reaches a dashboard first.
+
 [Choose by theme](chapters/operator-themes.md). Ask what needs to change, what must be remembered and which work can overlap. The 21 teaching themes group the 114 names in our operator catalog by the question each helps answer.
 
 [RxJS operators as transformations](chapters/operator-transformations.md) asks what changes and what stays the same for one reading, a whole sequence and two overlapping readers. Predict who remembers the previous bike count.

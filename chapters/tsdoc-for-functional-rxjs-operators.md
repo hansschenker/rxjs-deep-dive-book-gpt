@@ -137,6 +137,8 @@ The first arrival sets the throttle deadline. Each arrival restarts the quiet pe
 
 We use three separate checks. The TypeScript language service can show that documentation reaches an imported call. Compiling the example can catch an invalid argument. Only observing delivery and teardown can establish whether the prose matches the run. See the [course lab](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/labs/tsdoc-for-functional-rxjs-operators/README.md) for all three checks.
 
+**Continue with [Currying as a Design Strategy](currying-as-a-design-strategy.md).** What should the hover for `loadThreeAtOnce` say about a fourth request when the first load sends a progress update?
+
 ## Sources and scope
 
 - Our [TSDoc convention](https://github.com/hansschenker/rxjs-fp-style/blob/e5b270f4899e442566ae5845e0dcf3600fad96a0/CONTRIBUTING.md), [replay helpers](https://github.com/hansschenker/rxjs-fp-style/blob/e5b270f4899e442566ae5845e0dcf3600fad96a0/src/replay.ts), [timing operators](https://github.com/hansschenker/rxjs-fp-style/blob/e5b270f4899e442566ae5845e0dcf3600fad96a0/src/operators.ts) and [example checks](https://github.com/hansschenker/rxjs-fp-style/blob/e5b270f4899e442566ae5845e0dcf3600fad96a0/test/tsdoc.test.mjs) come from the reviewed `rxjs-fp-style` revision. The naming and checklist are our teaching choices.
