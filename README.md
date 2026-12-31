@@ -119,6 +119,10 @@ Open [the workflows](src/station-search.ts), [the demonstration](src/demo.ts) an
 
 [Why do the same two rules give 8 and 7?](chapters/fold-composition.md) Follow a list from `foldr (+) 0` to `foldr (.) id`. Let an Observable deliver the rules one at a time. Run `npm run demo:fold-composition` to see what each reader keeps and when it can publish. [TypeScript](src/fold-composition.ts) · [Tests](test/fold-composition.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/fold-composition.md#worksheet)
 
+### Curried RxJS OperatorFunctions · A companion to Chapter 6
+
+[What can we decide before we know the opening balance?](chapters/curried-operator-functions.md) Reuse one update with two seeds. Run `npm run demo:curried` and ask why a late reader sees two messages in one pipeline and only one in the other. [TypeScript](src/curried-operator-functions.ts) · [Tests](test/curried-operator-functions.test.mjs) · [Course worksheet](https://github.com/hansschenker/rxjs-deep-dive-course-gpt/blob/main/lessons/curried-operator-functions.md#worksheet)
+
 ### Functional JavaScript · A companion to Chapter 6
 
 [Why did the second reader start at four?](chapters/fizz-buzz.md) Anna saves her first FizzBuzz answer. Ben plays three rounds. How can Anna’s saved result now contain six answers? Run `npm run demo:fizz-buzz` and change how each reader keeps history. [TypeScript](src/fizz-buzz.ts) · [Six tests](test/fizz-buzz.test.mjs)

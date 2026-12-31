@@ -131,6 +131,8 @@ The virtual-time tests check notifications and subscription lifetimes across thr
 
 **A practical limit.** A running score needs one number. The composed function here retains a chain of closures. After `n` rules, previewing every prefix has called the underlying rules `1 + 2 + … + n` times. A deep chain also risks exhausting the call stack. For a live scoreboard with a fixed starting score and rules applied in arrival order, keep the number. Build a function when you need to apply the rules again.
 
+[Continue with Curried RxJS OperatorFunctions](curried-operator-functions.md). What if we know the update rule today but will only learn the opening balance tomorrow?
+
 ## Sources and interpretation
 
 Erik Meijer’s TU Delft FP101x lessons [Higher-Order Functions, Part 2](https://github.com/hansschenker/functional-programming-101-erik-meijer/blob/82a6c27e2589b9617297ed55cfc676b26104b975/lessons/015/README.md#one-recursion-many-meanings) and [Part 3](https://github.com/hansschenker/functional-programming-101-erik-meijer/blob/82a6c27e2589b9617297ed55cfc676b26104b975/lessons/016/README.md#laws-of-composition) motivate the two steps. See also Graham Hutton, *Programming in Haskell*, second edition, §§7.3–7.5, and the [Haskell examples](https://github.com/hansschenker/functional-programming-101-erik-meijer/blob/82a6c27e2589b9617297ed55cfc676b26104b975/lessons/016/Composition.hs). The scorekeepers, timed source and four RxJS readers are our teaching experiment.

@@ -45,6 +45,8 @@ A bicycle station starts with eight bikes. The changes are +3, −2 and +1. The 
 
 Start with a temperature conversion. Move it from a single value to an array and then to an Observable. Distinguish calling a function, configuring `map` and composing a pipeline. Predict which function runs at construction and which runs for each arrival. Read the type of the whole composition from its pieces.
 
+[Curried RxJS OperatorFunctions](chapters/curried-operator-functions.md) follows a deposit from an update rule to a configured operator. Reuse the rule for two accounts. Then give a shared stream to two readers. Who owns the count when the second reader joins?
+
 [Why did the second reader start at four?](chapters/fizz-buzz.md) follows one FizzBuzz rule from JavaScript into RxJS. Give each reader a fresh game, then check whether a result saved in the first round still tells the truth.
 
 ### 7 · From event sources to connections
